@@ -187,6 +187,55 @@ make eval
 
 ---
 
+## Assignment 03 — RAGOps Execution Guide (Parts A, B, C)
+
+### Part A: Data Management Lifecycle
+
+```bash
+# A1. Run verification on Batch A (production corpus)
+python scripts/verify_corpus.py --corpus corpus --output eval/results/verification_report_batch_a.json
+
+# A1. Run verification on Batch B (10 planted problem documents)
+python scripts/verify_corpus.py --corpus corpus/batch_b --output eval/results/verification_report_batch_b.json
+
+# A2. Run incremental delta update (embeds 0 chunks on unchanged corpus)
+python -m pipeline.run --incremental
+
+# A2. Force clean full re-index
+python -m pipeline.run --force-reindex
+
+# A2. Restore an archived superseded document (rollback demo)
+python -m pipeline.run --rollback academic-rules-2023.md
+```
+
+### Part B: Offline Testing at Three Levels
+
+```bash
+# Run the complete three-level evaluation suite with stochasticity analysis:
+python eval/run_ragops_eval.py --golden eval/golden.jsonl --output-dir eval/results
+
+# Level 1 Module Evaluation standalone (Paraphrase gap, latency, determinism)
+python eval/level1_embedding.py
+
+# Level 2 Component Evaluation standalone (recall@3/5, MRR, nDCG@5, noise test)
+python eval/level2_retrieval.py
+
+# Level 3 End-to-End Evaluation standalone (Faithfulness, citations, abstention, judge agreement)
+python eval/level3_generation.py
+```
+
+### Part C: Change Experiment and Release Gate
+
+```bash
+# C2. Evaluate release gate against healthy candidate (Decision: PASS)
+python eval/release_gate.py --candidate eval/results/candidate_passing.json --baseline eval/results/baseline_ragops.json
+
+# C2. Evaluate release gate against failing candidate (Decision: FAIL)
+python eval/release_gate.py --candidate eval/results/candidate_failing.json --baseline eval/results/baseline_ragops.json
+```
+
+---
+
 ## Submission & Deliverables
 
 - **Active Pull Request**: [PR #1 (dev -> main)](https://github.com/abdullah-netiz/rahbar/pull/1)

@@ -60,6 +60,21 @@ def _front_matter(path: Path) -> dict[str, str]:
     return meta
 
 
+def _extract_title(path: Path, meta: dict[str, str]) -> str | None:
+    if "title" in meta and meta["title"].strip():
+        return meta["title"].strip()
+    if path.suffix.lower() == ".md":
+        try:
+            for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+                line = line.strip()
+                if line.startswith("# "):
+                    return line[2:].strip()
+        except Exception:
+            pass
+        return None
+    return path.stem.replace("-", " ").replace("_", " ").title()
+
+
 def discover(corpus_dir: str) -> list[tuple[Path, str, bool, dict[str, Any]]]:
     """List (path, doc_version, superseded, metadata) for every document in corpus."""
     root = Path(corpus_dir)
@@ -82,14 +97,18 @@ def discover(corpus_dir: str) -> list[tuple[Path, str, bool, dict[str, Any]]]:
             continue
         if path.suffix.lower() not in {".pdf", ".md", ".html", ".txt"}:
             continue
-        if path.name.lower().startswith("readme") or path.name.startswith("."):
+        name_lower = path.name.lower()
+        if name_lower.startswith("readme") or name_lower.startswith("manifest") or name_lower.startswith("."):
             continue
         meta = _front_matter(path) if path.suffix.lower() == ".md" else {}
-        doc_version = meta.get("doc_version", meta.get("date", "2026-06"))
+        title = _extract_title(path, meta)
+        doc_version = meta.get("doc_version") or meta.get("date")
+        if not doc_version and path.suffix.lower() != ".md":
+            doc_version = "2026-06"
         superseded = meta.get("superseded", "false").lower() == "true"
         metadata = {
             "source": path.name,
-            "title": meta.get("title", path.stem.replace("-", " ").title()),
+            "title": title,
             "doc_version": doc_version,
             "superseded": superseded,
             "category": meta.get("category", path.stem),

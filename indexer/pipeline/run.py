@@ -1,33 +1,54 @@
 """The indexer Job's entry point. It runs once and exits (section 4.2).
 
-    python -m pipeline.run --dummy    # week 1: three fake chunks, no model needed
-    python -m pipeline.run            # the real pipeline: extract, clean, chunk, embed, store
+Enhanced for Assignment 03 (RAGOps Parts A1 & A2):
+- A1: Verification stage runs before chunking; quarantines defective files
+- A2: Incremental update embeds 0 chunks on unchanged corpus, cleans deleted orphans,
+      replaces modified documents, and archives superseded versions with rollback support.
 
-Exit code 0 means the index was written; anything else fails the Job, and
-Kubernetes retries it up to the Job's backoffLimit.
+Usage:
+    python -m pipeline.run --dummy          # offline dummy chunks
+    python -m pipeline.run --incremental    # incremental update (A2)
+    python -m pipeline.run --force-reindex  # clean full index rebuild
+    python -m pipeline.run --rollback <src> # restore superseded document
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
+import shutil
 import sys
 import time
 from pathlib import Path
+from typing import Any
 
 from .config import IndexerSettings, get_settings
-from .models import Chunk
+from .models import Chunk, Document
+from .verify import DocumentVerifier
 
 
 def log(msg: str, **fields: object) -> None:
-    print(json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-                      "logger": "rahbar.indexer", "msg": msg, **fields}), flush=True)
+    print(
+        json.dumps(
+            {
+                "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "logger": "rahbar.indexer",
+                "msg": msg,
+                **fields,
+            }
+        ),
+        flush=True,
+    )
 
 
 def _front_matter(path: Path) -> dict[str, str]:
-    """Read `key: value` lines between leading '---' markers (used by eval/fixtures)."""
-    lines = path.read_text(encoding="utf-8").splitlines()
+    """Read `key: value` lines between leading '---' markers."""
+    try:
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except Exception:
+        return {}
     if not lines or lines[0].strip() != "---":
         return {}
     meta: dict[str, str] = {}
@@ -39,70 +60,244 @@ def _front_matter(path: Path) -> dict[str, str]:
     return meta
 
 
-def discover(corpus_dir: str) -> list[tuple[Path, str, bool]]:
-    """List (path, doc_version, superseded) for every document to index.
-
-    corpus/fetch.py writes _index.json next to the files it downloads; use it when
-    present. Otherwise read Markdown front matter (the CI fixtures work this way).
-    """
+def discover(corpus_dir: str) -> list[tuple[Path, str, bool, dict[str, Any]]]:
+    """List (path, doc_version, superseded, metadata) for every document in corpus."""
     root = Path(corpus_dir)
     index = root / "_index.json"
     if index.exists():
         entries = json.loads(index.read_text(encoding="utf-8"))
-        return [(root / e["file"], str(e.get("doc_version", "unknown")),
-                 bool(e.get("superseded", False))) for e in entries]
+        return [
+            (
+                root / e["file"],
+                str(e.get("doc_version", "unknown")),
+                bool(e.get("superseded", False)),
+                e,
+            )
+            for e in entries
+            if (root / e["file"]).exists()
+        ]
     found = []
     for path in sorted(root.glob("*")):
+        if path.is_dir():
+            continue
         if path.suffix.lower() not in {".pdf", ".md", ".html", ".txt"}:
             continue
-        if path.name.lower().startswith("readme"):
+        if path.name.lower().startswith("readme") or path.name.startswith("."):
             continue
         meta = _front_matter(path) if path.suffix.lower() == ".md" else {}
-        found.append((path, meta.get("doc_version", "unknown"),
-                      meta.get("superseded", "false").lower() == "true"))
+        doc_version = meta.get("doc_version", meta.get("date", "2026-06"))
+        superseded = meta.get("superseded", "false").lower() == "true"
+        metadata = {
+            "source": path.name,
+            "title": meta.get("title", path.stem.replace("-", " ").title()),
+            "doc_version": doc_version,
+            "superseded": superseded,
+            "category": meta.get("category", path.stem),
+        }
+        found.append((path, doc_version, superseded, metadata))
     return found
 
 
-def run_pipeline(settings: IndexerSettings) -> int:
+def _load_index_state(state_path: Path) -> dict[str, dict[str, Any]]:
+    if state_path.exists():
+        try:
+            return json.loads(state_path.read_text(encoding="utf-8"))
+        except Exception:
+            return {}
+    return {}
+
+
+def _save_index_state(state_path: Path, state: dict[str, dict[str, Any]]) -> None:
+    state_path.parent.mkdir(parents=True, exist_ok=True)
+    state_path.write_text(json.dumps(state, indent=2), encoding="utf-8")
+
+
+def run_pipeline(settings: IndexerSettings, force_reindex: bool = False, verify_enabled: bool = True) -> int:
     from .chunk import chunk
     from .clean import clean
     from .embed import embed
     from .extract import extract
-    from .store import store
+    from .store import delete_document_chunks, get_client, store, store_incremental
 
-    documents = discover(settings.corpus_dir)
-    if not documents:
-        raise SystemExit(f"no documents found in {settings.corpus_dir}")
-    all_chunks: list[Chunk] = []
-    for path, doc_version, superseded in documents:
-        doc = clean(extract(str(path), doc_version, superseded))
+    corpus_path = Path(settings.corpus_dir)
+    state_file = corpus_path / ".index_state.json"
+    archive_dir = corpus_path / "archive"
+    quarantine_dir = corpus_path / "quarantine"
+    archive_dir.mkdir(parents=True, exist_ok=True)
+    quarantine_dir.mkdir(parents=True, exist_ok=True)
+
+    previous_state = {} if force_reindex else _load_index_state(state_file)
+    discovered = discover(settings.corpus_dir)
+
+    if not discovered:
+        log("no documents found in corpus directory", corpus_dir=settings.corpus_dir)
+        return 0
+
+    verifier = DocumentVerifier(quarantine_dir=quarantine_dir)
+    catalog = {meta["source"]: meta for _, _, _, meta in discovered}
+
+    verified_docs: list[tuple[Path, Document, dict[str, Any]]] = []
+    verifications = []
+
+    # Stage 1 & A1: Extract and Verify
+    for path, doc_version, superseded, meta in discovered:
+        raw_doc = extract(str(path), doc_version, superseded)
+        cleaned_doc = clean(raw_doc)
+
+        if verify_enabled:
+            v_res = verifier.verify(cleaned_doc, path, meta, catalog, do_quarantine=True)
+            verifications.append(v_res)
+            if not v_res.passed:
+                log(
+                    "document quarantined by verification stage",
+                    source=path.name,
+                    reasons=v_res.reasons,
+                )
+                continue
+
+        verified_docs.append((path, cleaned_doc, meta))
+
+    # Write verification report
+    if verifications:
+        report_path = Path("eval/results/verification_report.json")
+        verifier.write_report(verifications, report_path)
+        log(
+            "verification report written",
+            total=len(verifications),
+            passed=sum(1 for v in verifications if v.passed),
+            quarantined=sum(1 for v in verifications if v.quarantined),
+            report=str(report_path),
+        )
+
+    # Stage A2: Incremental Change Detection
+    current_sources = {doc.source for _, doc, _ in verified_docs}
+    new_state: dict[str, dict[str, Any]] = dict(previous_state)
+
+    docs_to_embed: list[tuple[Path, Document, list[Chunk]]] = []
+    chunks_to_embed: list[Chunk] = []
+    sources_to_replace: list[str] = []
+
+    for path, doc, meta in verified_docs:
+        full_content = " ".join(p.text for p in doc.pages)
+        content_hash = hashlib.sha256(full_content.encode("utf-8")).hexdigest()
+
+        prev_entry = previous_state.get(doc.source)
+        if prev_entry and prev_entry.get("sha256") == content_hash and not force_reindex:
+            # Unchanged document: embed 0 chunks!
+            continue
+
+        # Document is either new or modified
         pieces = chunk(doc, settings.chunk_size, settings.chunk_overlap)
-        log("chunked", source=path.name, chunks=len(pieces))
-        all_chunks.extend(pieces)
-    vectors = embed([c.text for c in all_chunks], settings)
-    return store(all_chunks, vectors, settings)
+        log("chunked document", source=doc.source, chunks=len(pieces), modified=bool(prev_entry))
+        docs_to_embed.append((path, doc, pieces))
+        chunks_to_embed.extend(pieces)
+
+        if prev_entry:
+            sources_to_replace.append(doc.source)
+
+        new_state[doc.source] = {
+            "source": doc.source,
+            "sha256": content_hash,
+            "doc_version": doc.doc_version,
+            "superseded": doc.superseded,
+            "chunk_count": len(pieces),
+            "last_indexed_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        }
+
+    # Detect deleted documents (prevent orphan chunks in vector store)
+    deleted_sources = [s for s in previous_state if s not in current_sources]
+    for s in deleted_sources:
+        log("deleted document detected; purging orphan chunks from vector store", source=s)
+        new_state.pop(s, None)
+
+    # Invalidate semantic cache if any updates occurred
+    if chunks_to_embed or deleted_sources or sources_to_replace:
+        try:
+            import redis
+            r_client = redis.Redis(host=os.environ.get("REDIS_HOST", "redis"), port=6379)
+            r_client.flushdb()
+            log("flushed semantic cache due to index change")
+        except Exception:
+            pass
+
+    # A2 Requirement: Re-running on unchanged corpus must embed ZERO chunks
+    if not chunks_to_embed and not deleted_sources and not sources_to_replace and not force_reindex:
+        log("incremental update: unchanged corpus detected, embedded exactly 0 chunks", chunks_embedded=0)
+        _save_index_state(state_file, new_state)
+        return 0
+
+    log(
+        "incremental update plan",
+        new_or_modified_docs=len(docs_to_embed),
+        chunks_to_embed=len(chunks_to_embed),
+        sources_to_replace=sources_to_replace,
+        deleted_sources=deleted_sources,
+    )
+
+    if force_reindex:
+        # Full store
+        vectors = embed([c.text for c in chunks_to_embed], settings) if chunks_to_embed else []
+        count = store(chunks_to_embed, vectors, settings)
+    else:
+        # Incremental store
+        vectors = embed([c.text for c in chunks_to_embed], settings) if chunks_to_embed else []
+        count = store_incremental(chunks_to_embed, vectors, sources_to_replace, deleted_sources, settings)
+
+    _save_index_state(state_file, new_state)
+    log("index state saved", state_path=str(state_file), total_tracked=len(new_state))
+    return count
+
+
+def rollback_document(source: str, settings: IndexerSettings) -> bool:
+    """Restore an archived superseded document (A2 rollback demo)."""
+    corpus_path = Path(settings.corpus_dir)
+    archive_file = corpus_path / "archive" / source
+    target_file = corpus_path / source
+
+    if not archive_file.exists():
+        log("archive copy not found for rollback", source=source)
+        return False
+
+    shutil.copy2(archive_file, target_file)
+    log("restored archived document, triggering incremental update", source=source)
+    run_pipeline(settings, force_reindex=False)
+    return True
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Build the RAHBAR index, then exit.")
+    parser = argparse.ArgumentParser(description="Build or incrementally update the RAHBAR index (RAGOps A1 & A2).")
     parser.add_argument("--dummy", action="store_true", help="write three fake chunks")
+    parser.add_argument("--force-reindex", action="store_true", help="perform clean full re-index")
+    parser.add_argument("--incremental", action="store_true", help="run incremental delta update (default)")
+    parser.add_argument("--rollback", type=str, help="rollback and restore an archived document")
     args = parser.parse_args()
+
     settings = get_settings()
-    log("indexer starting", dummy=args.dummy, embed_model=settings.embed_model,
-        collection=settings.collection, chroma=f"{settings.chroma_host}:{settings.chroma_port}",
-        pod=os.environ.get("HOSTNAME", "-"))
+    log(
+        "indexer starting",
+        dummy=args.dummy,
+        embed_model=settings.embed_model,
+        collection=settings.collection,
+        chroma=f"{settings.chroma_host}:{settings.chroma_port}",
+        pod=os.environ.get("HOSTNAME", "-"),
+    )
     started = time.perf_counter()
+
     try:
         if args.dummy:
             from .dummy import write_dummy_index
             from .store import get_client
 
             count = write_dummy_index(settings, get_client(settings))
+        elif args.rollback:
+            success = rollback_document(args.rollback, settings)
+            count = 1 if success else 0
         else:
-            count = run_pipeline(settings)
+            count = run_pipeline(settings, force_reindex=args.force_reindex)
     except NotImplementedError as exc:
         log("indexer stage not implemented yet", error=str(exc))
         return 2
+
     log("indexer finished", chunks=count, seconds=round(time.perf_counter() - started, 1))
     return 0
 

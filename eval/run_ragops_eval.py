@@ -23,9 +23,9 @@ from typing import Any
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
-from eval.level1_embedding import run_level1_evaluation
-from eval.level2_retrieval import run_level2_evaluation
-from eval.level3_generation import run_level3_evaluation
+from eval.level1_embedding import run_level1_evaluation  # noqa: E402
+from eval.level2_retrieval import run_level2_evaluation  # noqa: E402
+from eval.level3_generation import run_level3_evaluation  # noqa: E402
 
 
 def set_seed(seed: int = 42) -> None:
@@ -109,8 +109,8 @@ def print_summary_table(results: dict[str, Any]) -> None:
     print(f"  • Determinism Max Coord Diff:  {m['determinism_max_diff']:.8f} (Deterministic: {m['is_deterministic']})")
 
     print("\n[LEVEL 2: COMPONENT LEVEL (RETRIEVAL OVER GOLDEN SET)]")
-    print(f"  Metric        Clean Baseline    With Query Noise    Delta (Noise Impact)")
-    print(f"  ---------     --------------    ----------------    --------------------")
+    print("  Metric        Clean Baseline    With Query Noise    Delta (Noise Impact)")
+    print("  ---------     --------------    ----------------    --------------------")
     print(f"  recall@3      {c['recall@3']:.4f}            {cn['recall@3']:.4f}              {results['component_level']['deltas']['delta_recall@3']:+.4f}")
     print(f"  recall@5      {c['recall@5']:.4f}            {cn['recall@5']:.4f}              {results['component_level']['deltas']['delta_recall@5']:+.4f}")
     print(f"  MRR           {c['MRR']:.4f}            {cn['MRR']:.4f}              {results['component_level']['deltas']['delta_MRR']:+.4f}")

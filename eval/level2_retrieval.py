@@ -11,10 +11,10 @@ from __future__ import annotations
 
 import json
 import math
-import random
 import sys
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR / "api") not in sys.path:
@@ -24,7 +24,7 @@ if str(BASE_DIR / "indexer") not in sys.path:
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-from app.schemas import Passage
+from app.schemas import Passage  # noqa: E402
 
 
 def _compute_dcg(relevance_ranks: list[int], k: int) -> float:
@@ -156,7 +156,11 @@ def run_level2_evaluation(
         from api.app.retrieval.stub import StubRetriever
 
         stub = StubRetriever()
-        retrieve_fn = lambda q, k: stub.retrieve(q, k)
+
+        def _default_retrieve(q: str, k: int = 5) -> list[Passage]:
+            return stub.retrieve(q, k)
+
+        retrieve_fn = _default_retrieve
 
     # 1. Baseline retrieval metrics
     clean_metrics = evaluate_retrieval_metrics(questions, retrieve_fn, k_max=5)

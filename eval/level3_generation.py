@@ -15,8 +15,9 @@ import math
 import os
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR / "api") not in sys.path:
@@ -202,10 +203,10 @@ def run_level3_evaluation(
     else:
         os.environ["RETRIEVER"] = "stub"
         os.environ["LLM_PROVIDER"] = "stub"
-        from fastapi.testclient import TestClient
         from app.main import app
-        from app.retrieval.stub import StubRetriever
         from app.providers.llm.stub import StubProvider
+        from app.retrieval.stub import StubRetriever
+        from fastapi.testclient import TestClient
 
         with TestClient(app) as client:
             app.state.retriever = StubRetriever()

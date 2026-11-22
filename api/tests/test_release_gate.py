@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import sys
 from pathlib import Path
 
@@ -10,9 +9,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-import pytest
 
-from eval.release_gate import evaluate_gate
+from eval.release_gate import evaluate_gate  # noqa: E402
 
 
 def test_release_gate_permits_healthy_candidate() -> None:

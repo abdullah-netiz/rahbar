@@ -75,8 +75,8 @@ def _extract_title(path: Path, meta: dict[str, str]) -> str | None:
     return path.stem.replace("-", " ").replace("_", " ").title()
 
 
-def discover(corpus_dir: str) -> list[tuple[Path, str, bool, dict[str, Any]]]:
-    """List (path, doc_version, superseded, metadata) for every document in corpus."""
+def discover(corpus_dir: str) -> list[tuple[Path, str, bool]]:
+    """List (path, doc_version, superseded) for every document in corpus."""
     root = Path(corpus_dir)
     index = root / "_index.json"
     if index.exists():
@@ -86,7 +86,6 @@ def discover(corpus_dir: str) -> list[tuple[Path, str, bool, dict[str, Any]]]:
                 root / e["file"],
                 str(e.get("doc_version", "unknown")),
                 bool(e.get("superseded", False)),
-                e,
             )
             for e in entries
             if (root / e["file"]).exists()
@@ -101,19 +100,11 @@ def discover(corpus_dir: str) -> list[tuple[Path, str, bool, dict[str, Any]]]:
         if name_lower.startswith("readme") or name_lower.startswith("manifest") or name_lower.startswith("."):
             continue
         meta = _front_matter(path) if path.suffix.lower() == ".md" else {}
-        title = _extract_title(path, meta)
         doc_version = meta.get("doc_version") or meta.get("date")
         if not doc_version and path.suffix.lower() != ".md":
             doc_version = "2026-06"
         superseded = meta.get("superseded", "false").lower() == "true"
-        metadata = {
-            "source": path.name,
-            "title": title,
-            "doc_version": doc_version,
-            "superseded": superseded,
-            "category": meta.get("category", path.stem),
-        }
-        found.append((path, doc_version, superseded, metadata))
+        found.append((path, str(doc_version or "unknown"), superseded))
     return found
 
 
@@ -153,13 +144,26 @@ def run_pipeline(settings: IndexerSettings, force_reindex: bool = False, verify_
         return 0
 
     verifier = DocumentVerifier(quarantine_dir=quarantine_dir)
-    catalog = {meta["source"]: meta for _, _, _, meta in discovered}
+    catalog: dict[str, dict[str, Any]] = {}
+    doc_metas: list[tuple[Path, str, bool, dict[str, Any]]] = []
+    for path, doc_version, superseded in discovered:
+        meta_fm = _front_matter(path) if path.suffix.lower() == ".md" else {}
+        title = _extract_title(path, meta_fm)
+        meta = {
+            "source": path.name,
+            "title": title,
+            "doc_version": doc_version,
+            "superseded": superseded,
+            "category": meta_fm.get("category", path.stem),
+        }
+        catalog[path.name] = meta
+        doc_metas.append((path, doc_version, superseded, meta))
 
     verified_docs: list[tuple[Path, Document, dict[str, Any]]] = []
     verifications = []
 
     # Stage 1 & A1: Extract and Verify
-    for path, doc_version, superseded, meta in discovered:
+    for path, doc_version, superseded, meta in doc_metas:
         raw_doc = extract(str(path), doc_version, superseded)
         cleaned_doc = clean(raw_doc)
 

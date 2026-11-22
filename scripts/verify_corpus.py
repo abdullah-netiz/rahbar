@@ -35,11 +35,26 @@ def run_verification(corpus_dir: str, output_report: str, quarantine_dir: str = 
     print(f"  Quarantine Dir: {quarantine_dir}")
     print(f"========================================================\n")
 
+    from pipeline.run import _extract_title, _front_matter
+
     verifier = DocumentVerifier(quarantine_dir=quarantine_dir)
-    catalog = {meta["source"]: meta for _, _, _, meta in docs_info}
+    catalog: dict[str, dict[str, Any]] = {}
+    doc_metas: list[tuple[Path, str, bool, dict[str, Any]]] = []
+    for path, doc_version, superseded in docs_info:
+        meta_fm = _front_matter(path) if path.suffix.lower() == ".md" else {}
+        title = _extract_title(path, meta_fm)
+        meta = {
+            "source": path.name,
+            "title": title,
+            "doc_version": doc_version,
+            "superseded": superseded,
+            "category": meta_fm.get("category", path.stem),
+        }
+        catalog[path.name] = meta
+        doc_metas.append((path, doc_version, superseded, meta))
 
     verifications = []
-    for path, doc_version, superseded, meta in docs_info:
+    for path, doc_version, superseded, meta in doc_metas:
         raw_doc = extract(str(path), doc_version, superseded)
         cleaned_doc = clean(raw_doc)
         v = verifier.verify(cleaned_doc, path, meta, catalog, do_quarantine=True)

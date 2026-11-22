@@ -1,7 +1,7 @@
 ---
 title: FAST-NUCES Campus Transport Regulations Revision
-doc_version: 2026-02
-category: campus_transport_near
+doc_version: 2026-01
+category: campus_transport_rev
 superseded: false
 ---
 

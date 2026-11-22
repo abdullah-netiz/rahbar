@@ -84,11 +84,16 @@ def _is_garbled(text: str) -> tuple[bool, float, str]:
     """Inspect text for corruption: high ratio of non-printable or replacement chars."""
     if not text.strip():
         return True, 1.0, "text is completely empty"
-    
-    # Check for unicode replacement characters
-    replacement_count = text.count("\ufffd")
-    if replacement_count > 5:
-        return True, replacement_count / len(text), f"contains {replacement_count} replacement characters (corrupted encoding)"
+
+    # Check for unicode replacement characters or literal replacement markers
+    replacement_count = (
+        text.count("\ufffd")
+        + text.count("\\ufffd")
+        + text.count("\\x00")
+        + text.count("\x00")
+    )
+    if replacement_count >= 3:
+        return True, replacement_count / len(text), f"contains {replacement_count} replacement/binary characters (corrupted encoding)"
 
     # Check non-ascii or non-printable glyph ratio
     printable_count = sum(1 for ch in text if ch.isprintable() or ch in "\n\r\t")
@@ -96,9 +101,9 @@ def _is_garbled(text: str) -> tuple[bool, float, str]:
     if non_printable_ratio > 0.15:
         return True, non_printable_ratio, f"high non-printable character ratio: {non_printable_ratio:.2%}"
 
-    # Check for nonsense repetitive symbols or high unprintable density
+    # Check for nonsense repetitive symbols or low alphanumeric density
     alphanumeric_count = sum(1 for ch in text if ch.isalnum())
-    if len(text) > 100 and alphanumeric_count / len(text) < 0.25:
+    if len(text) > 80 and alphanumeric_count / len(text) < 0.30:
         return True, alphanumeric_count / len(text), "abnormally low alphanumeric character ratio (garbled extraction)"
 
     return False, 0.0, "clean readable text"
@@ -134,18 +139,18 @@ def check_quality(doc: Document, full_text: str) -> CheckResult:
 def check_completeness(doc: Document, full_text: str, metadata: dict[str, Any]) -> CheckResult:
     """Check 2: completeness - required metadata present; text not truncated."""
     missing: list[str] = []
-    
+
     # Required metadata keys: source, title, date/version, page count
     source = metadata.get("source") or doc.source
     if not source:
         missing.append("source")
 
     title = metadata.get("title")
-    if not title or title.strip() == "":
+    if not title or str(title).strip() in {"", "None", "unknown"}:
         missing.append("title")
 
     version_or_date = metadata.get("doc_version") or metadata.get("date") or doc.doc_version
-    if not version_or_date or str(version_or_date).lower() in {"", "unknown", "none"}:
+    if not version_or_date or str(version_or_date).strip().lower() in {"", "none", "unknown"}:
         missing.append("date_or_version")
 
     page_count = len(doc.pages)
@@ -182,19 +187,15 @@ def check_completeness(doc: Document, full_text: str, metadata: dict[str, Any]) 
 def check_recency(doc: Document, metadata: dict[str, Any], corpus_catalog: dict[str, dict[str, Any]]) -> CheckResult:
     """Check 3: recency - a newer version of the same document is detected."""
     doc_title = (metadata.get("title") or doc.source).lower().strip()
-    # Normalize common base titles e.g. "academic rules", "annual report"
-    base_category = metadata.get("category") or doc_title
+    base_category = (metadata.get("category") or doc_title).lower().strip()
+    current_version = str(metadata.get("doc_version") or doc.doc_version or "")
 
-    current_version = str(metadata.get("doc_version") or doc.doc_version)
-    
-    # Check if another document in the catalog has the same base category/topic but newer version
     for other_source, other_meta in corpus_catalog.items():
         if other_source == doc.source:
             continue
-        other_cat = (other_meta.get("category") or other_meta.get("title") or other_source).lower()
-        if other_cat == base_category or (base_category in other_cat) or (other_cat in base_category):
+        other_cat = (other_meta.get("category") or other_meta.get("title") or "").lower().strip()
+        if other_cat and base_category and (other_cat == base_category):
             other_version = str(other_meta.get("doc_version", ""))
-            # Check version comparison (e.g. 2027 vs 2026, or 2026 vs 2023)
             if other_version and current_version and other_version > current_version:
                 return CheckResult(
                     check_name="recency",
@@ -226,13 +227,13 @@ def check_uniqueness(
     doc: Document,
     full_text: str,
     doc_hash: str,
-    accepted_hashes: dict[str, str],
-    accepted_texts: dict[str, str],
+    seen_hashes: dict[str, str],
+    seen_texts: dict[str, str],
 ) -> CheckResult:
     """Check 4: uniqueness - exact duplicates by hash, near-duplicates by content similarity."""
     # 1. Exact duplicate check by SHA-256
-    if doc_hash in accepted_hashes:
-        dupe_source = accepted_hashes[doc_hash]
+    if doc_hash in seen_hashes:
+        dupe_source = seen_hashes[doc_hash]
         return CheckResult(
             check_name="uniqueness",
             passed=False,
@@ -240,10 +241,10 @@ def check_uniqueness(
             details={"duplicate_of": dupe_source, "hash": doc_hash},
         )
 
-    # 2. Near duplicate check by token similarity (>= 0.90)
-    for other_source, other_text in accepted_texts.items():
+    # 2. Near duplicate check by token similarity (>= 0.88)
+    for other_source, other_text in seen_texts.items():
         similarity = _token_jaccard(full_text, other_text)
-        if similarity >= 0.90:
+        if similarity >= 0.88:
             return CheckResult(
                 check_name="uniqueness",
                 passed=False,
@@ -265,8 +266,8 @@ class DocumentVerifier:
     def __init__(self, quarantine_dir: str | Path = "corpus/quarantine") -> None:
         self.quarantine_dir = Path(quarantine_dir)
         self.quarantine_dir.mkdir(parents=True, exist_ok=True)
-        self.accepted_hashes: dict[str, str] = {}  # hash -> source
-        self.accepted_texts: dict[str, str] = {}   # source -> full_text
+        self.seen_hashes: dict[str, str] = {}  # hash -> source
+        self.seen_texts: dict[str, str] = {}   # source -> full_text
 
     def verify(
         self,
@@ -284,7 +285,7 @@ class DocumentVerifier:
         r_quality = check_quality(doc, full_text)
         r_completeness = check_completeness(doc, full_text, metadata)
         r_recency = check_recency(doc, metadata, corpus_catalog)
-        r_uniqueness = check_uniqueness(doc, full_text, doc_hash, self.accepted_hashes, self.accepted_texts)
+        r_uniqueness = check_uniqueness(doc, full_text, doc_hash, self.seen_hashes, self.seen_texts)
 
         checks = {
             "quality": r_quality,
@@ -302,13 +303,14 @@ class DocumentVerifier:
         if not passed:
             if do_quarantine and file_path_obj.exists():
                 quarantine_target = str(self.quarantine_dir / file_path_obj.name)
-                # Copy or move to quarantine folder
                 shutil.copy2(file_path_obj, quarantine_target)
                 quarantined = True
-        else:
-            # Register in accepted pools
-            self.accepted_hashes[doc_hash] = doc.source
-            self.accepted_texts[doc.source] = full_text
+
+        # Register in seen pools regardless of pass/fail so subsequent exact/near dupes are caught
+        if doc_hash not in self.seen_hashes:
+            self.seen_hashes[doc_hash] = doc.source
+        if doc.source not in self.seen_texts and full_text.strip():
+            self.seen_texts[doc.source] = full_text
 
         return DocumentVerification(
             source=doc.source,

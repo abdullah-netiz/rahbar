@@ -12,10 +12,19 @@ from __future__ import annotations
 import json
 import math
 import random
+import sys
 from pathlib import Path
 from typing import Any, Callable
 
-from api.app.schemas import Passage
+BASE_DIR = Path(__file__).resolve().parent.parent
+if str(BASE_DIR / "api") not in sys.path:
+    sys.path.insert(0, str(BASE_DIR / "api"))
+if str(BASE_DIR / "indexer") not in sys.path:
+    sys.path.insert(0, str(BASE_DIR / "indexer"))
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
+from app.schemas import Passage
 
 
 def _compute_dcg(relevance_ranks: list[int], k: int) -> float:

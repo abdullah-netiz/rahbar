@@ -12,12 +12,15 @@ from __future__ import annotations
 
 import json
 import math
+import os
+import sys
 import time
 from pathlib import Path
 from typing import Any, Callable
 
-from api.app.schemas import Answer, AskResponse, Citation, Passage
-from api.app.services.answer import answer_question
+BASE_DIR = Path(__file__).resolve().parent.parent
+if str(BASE_DIR / "api") not in sys.path:
+    sys.path.insert(0, str(BASE_DIR / "api"))
 
 
 def percentile(data: list[float], p: float) -> float:
@@ -35,14 +38,14 @@ def percentile(data: list[float], p: float) -> float:
     return d0 + d1
 
 
-def compute_faithfulness(answer_text: str, retrieved_passages: list[Passage]) -> tuple[bool, float, str]:
+def compute_faithfulness(answer_text: str, retrieved_passages: list[dict[str, Any]]) -> tuple[bool, float, str]:
     """Automated judge evaluating whether answer claims are supported by context."""
     if not answer_text.strip():
         return False, 0.0, "Empty answer text"
     if not retrieved_passages:
         return False, 0.0, "No retrieved context passages"
 
-    context_text = " ".join(p.text.lower() for p in retrieved_passages)
+    context_text = " ".join(p.get("text", "").lower() for p in retrieved_passages)
     words = [w for w in answer_text.lower().split() if len(w) > 3 and w.isalnum()]
     if not words:
         return True, 1.0, "Non-claim or minimal response"
@@ -121,7 +124,7 @@ def evaluate_judge_agreement() -> dict[str, Any]:
     comparisons = []
 
     for item in HAND_LABELED_ANSWERS:
-        mock_passage = Passage(chunk_id="c1", text=item["context"], source="doc.pdf", section="1.1", score=0.9)
+        mock_passage = {"chunk_id": "c1", "text": item["context"], "source": "doc.pdf", "section": "1.1", "score": 0.9}
         judge_passed, ratio, _ = compute_faithfulness(item["answer"], [mock_passage])
 
         agreed = (judge_passed == item["human_faithfulness_label"])
@@ -148,7 +151,7 @@ def evaluate_judge_agreement() -> dict[str, Any]:
 
 def run_level3_evaluation(
     golden_path: str = "eval/golden.jsonl",
-    ask_fn: Callable[[str], AskResponse] | None = None,
+    ask_fn: Callable[[str], dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Execute Level 3 generation and faithfulness evaluation."""
     p = Path(golden_path)
@@ -157,49 +160,58 @@ def run_level3_evaluation(
 
     questions = [json.loads(line) for line in p.read_text(encoding="utf-8").splitlines() if line.strip()]
 
-    # If ask_fn is None, use offline pipeline with stub provider
-    if ask_fn is None:
-        from api.app.config import get_settings
-        from api.app.providers.llm.stub import StubProvider
-        from api.app.retrieval.stub import StubRetriever
-
-        settings = get_settings()
-        retriever = StubRetriever()
-        provider = StubProvider()
-
-        ask_fn = lambda q: answer_question(q, retriever=retriever, provider=provider, settings=settings)
-
     latencies: list[float] = []
     faithfulness_scores: list[float] = []
     citation_validities: list[float] = []
     abstention_results: list[bool] = []
 
-    for q in questions:
+    def _process_question(q: dict[str, Any], query_runner: Callable[[str], dict[str, Any]]) -> None:
         q_text = q["question"]
         must_abstain = q.get("must_abstain", False)
 
         t0 = time.perf_counter()
-        response = ask_fn(q_text)
+        data = query_runner(q_text)
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
         latencies.append(elapsed_ms)
 
+        answered_from_context = data.get("answered_from_context", True)
+        retrieved = data.get("retrieved", [])
+        citations = data.get("citations", [])
+        answer_text = data.get("answer", "")
+
         if must_abstain:
-            # Must return answered_from_context: False
-            is_correct = (response.answered_from_context is False)
+            is_correct = (answered_from_context is False)
             abstention_results.append(is_correct)
         else:
             # Measure citation validity
-            retrieved_keys = {(p.source, p.section) for p in response.retrieved}
-            if response.citations:
-                valid_cites = sum(1 for c in response.citations if (c.source, c.section) in retrieved_keys)
-                validity = valid_cites / len(response.citations)
+            retrieved_keys = {(p.get("source"), p.get("section")) for p in retrieved}
+            if citations:
+                valid_cites = sum(1 for c in citations if (c.get("source"), c.get("section")) in retrieved_keys)
+                validity = valid_cites / len(citations)
             else:
-                validity = 1.0 if not response.answered_from_context else 0.0
+                validity = 1.0 if not answered_from_context else 0.0
             citation_validities.append(validity)
 
             # Measure faithfulness
-            _, faith_score, _ = compute_faithfulness(response.answer, response.retrieved)
+            _, faith_score, _ = compute_faithfulness(answer_text, retrieved)
             faithfulness_scores.append(faith_score)
+
+    if ask_fn is not None:
+        for q in questions:
+            _process_question(q, ask_fn)
+    else:
+        os.environ["RETRIEVER"] = "stub"
+        os.environ["LLM_PROVIDER"] = "stub"
+        from fastapi.testclient import TestClient
+        from app.main import app
+        from app.retrieval.stub import StubRetriever
+        from app.providers.llm.stub import StubProvider
+
+        with TestClient(app) as client:
+            app.state.retriever = StubRetriever()
+            app.state.provider = StubProvider()
+            for q in questions:
+                _process_question(q, lambda query: client.post("/api/ask", json={"question": query}).json())
 
     mean_faithfulness = (sum(faithfulness_scores) / len(faithfulness_scores)) if faithfulness_scores else 1.0
     mean_citations = (sum(citation_validities) / len(citation_validities)) if citation_validities else 1.0

@@ -49,9 +49,15 @@ def _deterministic_fallback_embed(text: str, dim: int = 768) -> list[float]:
 
 def embed_query(query: str, settings: Settings) -> list[float]:
     """Embed query with settings.embed_model, matching the indexer's embeddings."""
+    import os
+
+    # In stub/offline mode, return deterministic semantic embedding immediately
+    if os.environ.get("RETRIEVER") == "stub" or os.environ.get("LLM_PROVIDER") == "stub":
+        return _deterministic_fallback_embed(query)
+
     embed_model = settings.embed_model
     try:
-        with httpx.Client(timeout=15.0) as client:
+        with httpx.Client(timeout=2.0) as client:
             res = client.post(
                 f"{settings.ollama_url.rstrip('/')}/api/embed",
                 json={"model": embed_model, "input": [query]},

@@ -108,7 +108,7 @@ class ChromaRetriever:
             # Metadata filtering (section 3.2): exclude superseded documents unless user explicitly asks
             # about older versions or superseded policies (failure mode E)
             asking_older = bool(
-                re.search(r"\b(2023|old|older|previous|superseded|former|repealed|earlier)\b", question, re.I)
+                re.search(r"\b(2023|old|older|previous|superseded|former|repealed|earlier)\b", question, re.IGNORECASE)
             )
             where_filter = None if asking_older else {"superseded": False}
 

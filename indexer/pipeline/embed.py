@@ -4,12 +4,11 @@ from __future__ import annotations
 
 import hashlib
 import math
+import re
+
 import httpx
 
 from .config import IndexerSettings
-
-
-import re
 
 
 def _deterministic_fallback_embed(text: str, dim: int = 768) -> list[float]:

@@ -2,14 +2,10 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
-
-import pytest
 
 from pipeline.models import Document, Page
 from pipeline.verify import (
-    CheckResult,
     DocumentVerifier,
     check_completeness,
     check_quality,

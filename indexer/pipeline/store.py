@@ -9,8 +9,6 @@ Supports full atomic re-indexing as well as A2 incremental updates:
 
 from __future__ import annotations
 
-import json
-from pathlib import Path
 from typing import Any
 
 from .config import IndexerSettings

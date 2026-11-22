@@ -2,14 +2,10 @@
 
 from __future__ import annotations
 
-import json
-from pathlib import Path
 from unittest.mock import MagicMock
 
-import pytest
-
 from pipeline.config import IndexerSettings
-from pipeline.models import Chunk, Document, Page
+from pipeline.models import Chunk
 from pipeline.store import delete_document_chunks, store_incremental
 
 

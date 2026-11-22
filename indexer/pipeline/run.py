@@ -127,7 +127,7 @@ def run_pipeline(settings: IndexerSettings, force_reindex: bool = False, verify_
     from .clean import clean
     from .embed import embed
     from .extract import extract
-    from .store import delete_document_chunks, get_client, store, store_incremental
+    from .store import store, store_incremental
 
     corpus_path = Path(settings.corpus_dir)
     state_file = corpus_path / ".index_state.json"

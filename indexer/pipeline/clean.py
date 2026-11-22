@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
+
 from .models import Document, Page
 
 
@@ -14,7 +15,7 @@ def _is_heading(line: str) -> bool:
         return False
     if s.startswith("#"):
         return True
-    if re.match(r"^(\d+(\.\d+)*\s+[A-Z].*|Chapter\s+\d+|Section\s+\d+|Clause\s+\d+)", s, re.I):
+    if re.match(r"^(\d+(\.\d+)*\s+[A-Z].*|Chapter\s+\d+|Section\s+\d+|Clause\s+\d+)", s, re.IGNORECASE):
         return True
     if s.startswith("|") and s.endswith("|"):
         return True
@@ -61,7 +62,7 @@ def clean(doc: Document) -> Document:
             # Filter repeating header/footer or bare page numbers
             if s in repeating and not _is_heading(s):
                 continue
-            if re.match(r"^(Page\s+\d+(\s+of\s+\d+)?|\d+)$", s, re.I):
+            if re.match(r"^(Page\s+\d+(\s+of\s+\d+)?|\d+)$", s, re.IGNORECASE):
                 continue
             filtered_lines.append(line)
 

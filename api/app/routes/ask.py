@@ -23,6 +23,7 @@ def ask(body: AskRequest, request: Request) -> AskResponse:
         elif "ollama" in p_name:
             import os
             from dataclasses import replace
+
             from ..providers.llm.ollama import OllamaProvider
 
             ollama_url = os.environ.get("OLLAMA_URL", state.settings.ollama_url)

@@ -234,6 +234,22 @@ python eval/release_gate.py --candidate eval/results/candidate_passing.json --ba
 python eval/release_gate.py --candidate eval/results/candidate_failing.json --baseline eval/results/baseline_ragops.json
 ```
 
+### Part D: Observability and Traceability
+
+```bash
+# D2. Look up a specific trace record by trace ID (or prefix)
+python scripts/trace_lookup.py tr-001-attendance
+
+# D2. Stream live cluster logs and filter by trace ID
+kubectl logs deployment/api -n rahbar | python scripts/trace_lookup.py tr-001-attendance --stdin
+
+# D3. Compute observability metrics and stage latency summary (rolling 1-hour window)
+python scripts/trace_summary.py --window 3600 --output eval/results/trace_summary.json
+
+# D3. Summarize all historical query traces across the entire dataset
+python scripts/trace_summary.py
+```
+
 ---
 
 ## Submission & Deliverables

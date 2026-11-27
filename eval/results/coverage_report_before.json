@@ -1,0 +1,530 @@
+{
+  "total_queries": 40,
+  "covered_queries": 21,
+  "coverage_rate": 0.525,
+  "threshold": 0.75,
+  "gate_passed": false,
+  "in_domain": {
+    "total": 28,
+    "covered": 17,
+    "rate": 0.6071
+  },
+  "out_of_domain": {
+    "total": 12,
+    "covered": 4,
+    "rate": 0.3333
+  },
+  "uncovered_topics": {
+    "General Campus Auxiliary Services": [
+      {
+        "id": "lq06",
+        "query": "How can I apply for paper rechecking and what is the time limit?",
+        "similarity": 0.2388,
+        "nearest_golden_id": "q06",
+        "nearest_golden_question": "What is the deadline and procedure for a student requesting re-checking of an examination answer script?"
+      },
+      {
+        "id": "lq07",
+        "query": "What happens if I drop or withdraw from a subject in the 8th week?",
+        "similarity": 0.2427,
+        "nearest_golden_id": "q07",
+        "nearest_golden_question": "Under what circumstances is a grade of W assigned on a student transcript for course withdrawal?"
+      },
+      {
+        "id": "lq14",
+        "query": "Does getting an FA grade count as zero grade points in semester GPA calculation?",
+        "similarity": 0.3094,
+        "nearest_golden_id": "q14",
+        "nearest_golden_question": "What penalty is imposed when an undergraduate student receives an FA grade in a course?"
+      },
+      {
+        "id": "lq15",
+        "query": "What is the CGPA cutoff for graduating with a gold or silver medal?",
+        "similarity": 0.4125,
+        "nearest_golden_id": "q05",
+        "nearest_golden_question": "What minimum CGPA is required for an undergraduate student to qualify for the Dean's Honour List?"
+      },
+      {
+        "id": "lq21",
+        "query": "What grade is given on the transcript if a student leaves an exam without permission?",
+        "similarity": 0.3661,
+        "nearest_golden_id": "q07",
+        "nearest_golden_question": "Under what circumstances is a grade of W assigned on a student transcript for course withdrawal?"
+      },
+      {
+        "id": "lq22",
+        "query": "Can a student take a semester freeze during their first semester of admission?",
+        "similarity": 0.3536,
+        "nearest_golden_id": "q03",
+        "nearest_golden_question": "What is the maximum credit hour load allowed for an undergraduate student during a regular semester?"
+      },
+      {
+        "id": "lq24",
+        "query": "How is semester GPA calculated when a student has an incomplete I grade?",
+        "similarity": 0.3593,
+        "nearest_golden_id": "q14",
+        "nearest_golden_question": "What penalty is imposed when an undergraduate student receives an FA grade in a course?"
+      },
+      {
+        "id": "lq25",
+        "query": "What disciplinary action is taken if a student is caught submitting someone else's code?",
+        "similarity": 0.2692,
+        "nearest_golden_id": "q24",
+        "nearest_golden_question": "According to the Computing Laboratory regulations, what action is taken against students running unauthorized packet sniffing tools?"
+      },
+      {
+        "id": "lq27",
+        "query": "Are students allowed to borrow reference books overnight from the university library?",
+        "similarity": 0.3137,
+        "nearest_golden_id": "q12",
+        "nearest_golden_question": "What is the tuition fee per credit hour for undergraduate students according to the university Fee Structure?"
+      },
+      {
+        "id": "lq28",
+        "query": "What is the procedure for an official transcript request before convocation?",
+        "similarity": 0.2063,
+        "nearest_golden_id": "q07",
+        "nearest_golden_question": "Under what circumstances is a grade of W assigned on a student transcript for course withdrawal?"
+      }
+    ],
+    "Campus Parking & Vehicle Registration": [
+      {
+        "id": "lq19",
+        "query": "Are students permitted to install network scanning tools on lab desktop computers?",
+        "similarity": 0.2692,
+        "nearest_golden_id": "q24",
+        "nearest_golden_question": "According to the Computing Laboratory regulations, what action is taken against students running unauthorized packet sniffing tools?"
+      },
+      {
+        "id": "lq34",
+        "query": "Where do students purchase parking permits for motorbikes and cars on campus?",
+        "similarity": 0.2029,
+        "nearest_golden_id": "q17",
+        "nearest_golden_question": "What are the curfew timings and visitor rules for campus student residence hostels?"
+      }
+    ],
+    "Sports, Gymnasium & Recreation": [
+      {
+        "id": "lq32",
+        "query": "What are the operating hours and monthly pass prices for the university gym and swimming pool?",
+        "similarity": 0.3536,
+        "nearest_golden_id": "q12",
+        "nearest_golden_question": "What is the tuition fee per credit hour for undergraduate students according to the university Fee Structure?"
+      },
+      {
+        "id": "lq39",
+        "query": "Can registered alumni access the university sports complex and football ground on Sundays?",
+        "similarity": 0.2,
+        "nearest_golden_id": "q18",
+        "nearest_golden_question": "What are the opening timings and membership fees for the campus swimming pool and gymnasium?"
+      }
+    ],
+    "Campus Transportation & Commute": [
+      {
+        "id": "lq31",
+        "query": "What is the weekend schedule and stop list for the campus student shuttle bus to Rawalpindi?",
+        "similarity": 0.2063,
+        "nearest_golden_id": "q17",
+        "nearest_golden_question": "What are the curfew timings and visitor rules for campus student residence hostels?"
+      }
+    ],
+    "Cafeteria & Dining Services": [
+      {
+        "id": "lq33",
+        "query": "What meal packages are offered at the student cafeteria and how much does a monthly lunch card cost?",
+        "similarity": 0.1768,
+        "nearest_golden_id": "q16",
+        "nearest_golden_question": "How do undergraduate students apply for a hostel room and what is the hostel security deposit fee?"
+      }
+    ],
+    "Student Governance & Elections": [
+      {
+        "id": "lq37",
+        "query": "What are the nomination guidelines and voting rules for university student council elections?",
+        "similarity": 0.2063,
+        "nearest_golden_id": "q17",
+        "nearest_golden_question": "What are the curfew timings and visitor rules for campus student residence hostels?"
+      }
+    ],
+    "Student Health & Medical Benefits": [
+      {
+        "id": "lq38",
+        "query": "Does student health insurance provide coverage for dental consultations and spectacles?",
+        "similarity": 0.1743,
+        "nearest_golden_id": "q19",
+        "nearest_golden_question": "What monthly stipend and flight allowance does the university provide for foreign exchange student semesters?"
+      }
+    ],
+    "Campus Retail & Bookstore": [
+      {
+        "id": "lq40",
+        "query": "What discounts are available at the campus bookstore for academic stationery and notebooks?",
+        "similarity": 0.2063,
+        "nearest_golden_id": "q17",
+        "nearest_golden_question": "What are the curfew timings and visitor rules for campus student residence hostels?"
+      }
+    ]
+  },
+  "query_matches": [
+    {
+      "id": "lq01",
+      "query": "What minimum CGPA do I need to stay off academic warning?",
+      "in_domain": true,
+      "best_match_id": "q01",
+      "best_match_question": "What CGPA does an undergraduate student need to maintain to avoid being placed on academic warning?",
+      "similarity": 0.8194,
+      "covered": true
+    },
+    {
+      "id": "lq02",
+      "query": "How many absences are allowed before getting an FA grade in a course?",
+      "in_domain": true,
+      "best_match_id": "q14",
+      "best_match_question": "What penalty is imposed when an undergraduate student receives an FA grade in a course?",
+      "similarity": 0.7787,
+      "covered": true
+    },
+    {
+      "id": "lq03",
+      "query": "What is the maximum number of credit hours I can register for in fall semester?",
+      "in_domain": true,
+      "best_match_id": "q03",
+      "best_match_question": "What is the maximum credit hour load allowed for an undergraduate student during a regular semester?",
+      "similarity": 0.7942,
+      "covered": true
+    },
+    {
+      "id": "lq04",
+      "query": "How many years can I take at most to finish my BS degree?",
+      "in_domain": true,
+      "best_match_id": "q04",
+      "best_match_question": "What is the maximum permissible duration to complete a 4-year undergraduate degree program?",
+      "similarity": 0.7942,
+      "covered": true
+    },
+    {
+      "id": "lq05",
+      "query": "What CGPA is required to be placed on the Dean's Honour List?",
+      "in_domain": true,
+      "best_match_id": "q05",
+      "best_match_question": "What minimum CGPA is required for an undergraduate student to qualify for the Dean's Honour List?",
+      "similarity": 0.902,
+      "covered": true
+    },
+    {
+      "id": "lq06",
+      "query": "How can I apply for paper rechecking and what is the time limit?",
+      "in_domain": true,
+      "best_match_id": "q06",
+      "best_match_question": "What is the deadline and procedure for a student requesting re-checking of an examination answer script?",
+      "similarity": 0.2388,
+      "covered": false
+    },
+    {
+      "id": "lq07",
+      "query": "What happens if I drop or withdraw from a subject in the 8th week?",
+      "in_domain": true,
+      "best_match_id": "q07",
+      "best_match_question": "Under what circumstances is a grade of W assigned on a student transcript for course withdrawal?",
+      "similarity": 0.2427,
+      "covered": false
+    },
+    {
+      "id": "lq08",
+      "query": "Can we use ChatGPT or Claude for submitting our programming assignments?",
+      "in_domain": true,
+      "best_match_id": "q08",
+      "best_match_question": "What guidelines does the Student Handbook provide regarding the unauthorized use of Generative AI tools in coursework?",
+      "similarity": 0.7613,
+      "covered": true
+    },
+    {
+      "id": "lq09",
+      "query": "If I repeat a course to improve my grade, does the new grade replace the old grade?",
+      "in_domain": true,
+      "best_match_id": "q21",
+      "best_match_question": "If a student already on academic warning repeats a course and scores lower than their first attempt, does the new grade replace the old one, and when are they dropped?",
+      "similarity": 0.8774,
+      "covered": true
+    },
+    {
+      "id": "lq10",
+      "query": "Am I allowed to register for an advanced subject if I failed the prerequisite?",
+      "in_domain": true,
+      "best_match_id": "q10",
+      "best_match_question": "Can a student register for an advanced course after failing its prerequisite according to the revised academic rules?",
+      "similarity": 0.7729,
+      "covered": true
+    },
+    {
+      "id": "lq11",
+      "query": "What exact attendance percentage does clause 1.21 require for midterm and final exams?",
+      "in_domain": true,
+      "best_match_id": "q11",
+      "best_match_question": "What specific rule does clause 1.21 of the Academic Rules Handbook prescribe for exam qualification?",
+      "similarity": 0.7708,
+      "covered": true
+    },
+    {
+      "id": "lq12",
+      "query": "What is the tuition fee per credit hour for BS computer science students?",
+      "in_domain": true,
+      "best_match_id": "q12",
+      "best_match_question": "What is the tuition fee per credit hour for undergraduate students according to the university Fee Structure?",
+      "similarity": 0.8828,
+      "covered": true
+    },
+    {
+      "id": "lq13",
+      "query": "What are the eligibility criteria and GPA needed for admission into the MS program?",
+      "in_domain": true,
+      "best_match_id": "q13",
+      "best_match_question": "What are the requirements for admission into the Master of Science in Computer Science program?",
+      "similarity": 0.7787,
+      "covered": true
+    },
+    {
+      "id": "lq14",
+      "query": "Does getting an FA grade count as zero grade points in semester GPA calculation?",
+      "in_domain": true,
+      "best_match_id": "q14",
+      "best_match_question": "What penalty is imposed when an undergraduate student receives an FA grade in a course?",
+      "similarity": 0.3094,
+      "covered": false
+    },
+    {
+      "id": "lq15",
+      "query": "What is the CGPA cutoff for graduating with a gold or silver medal?",
+      "in_domain": true,
+      "best_match_id": "q05",
+      "best_match_question": "What minimum CGPA is required for an undergraduate student to qualify for the Dean's Honour List?",
+      "similarity": 0.4125,
+      "covered": false
+    },
+    {
+      "id": "lq16",
+      "query": "If a student is on academic probation and repeats 2 courses, what semester GPA removes the warning?",
+      "in_domain": true,
+      "best_match_id": "q01",
+      "best_match_question": "What CGPA does an undergraduate student need to maintain to avoid being placed on academic warning?",
+      "similarity": 0.7629,
+      "covered": true
+    },
+    {
+      "id": "lq17",
+      "query": "Do I get any fee refund if I officially withdraw from the semester in week 3?",
+      "in_domain": true,
+      "best_match_id": "q22",
+      "best_match_question": "If an undergraduate withdraws from a course in week 9, do they get a tuition fee refund and what grade appears on their record?",
+      "similarity": 0.7789,
+      "covered": true
+    },
+    {
+      "id": "lq18",
+      "query": "Can a student with an active academic warning qualify for a semester honors certificate?",
+      "in_domain": true,
+      "best_match_id": "q23",
+      "best_match_question": "Can a student qualify for the Dean's Honour List if they took 15 credit hours while previously on academic warning?",
+      "similarity": 0.8116,
+      "covered": true
+    },
+    {
+      "id": "lq19",
+      "query": "Are students permitted to install network scanning tools on lab desktop computers?",
+      "in_domain": true,
+      "best_match_id": "q24",
+      "best_match_question": "According to the Computing Laboratory regulations, what action is taken against students running unauthorized packet sniffing tools?",
+      "similarity": 0.2692,
+      "covered": false
+    },
+    {
+      "id": "lq20",
+      "query": "How many library books can an undergraduate student borrow and what is the late fine?",
+      "in_domain": true,
+      "best_match_id": "q25",
+      "best_match_question": "What is the borrowing limit for textbooks for undergraduate students at the Central Library and what is the daily overdue fine?",
+      "similarity": 0.7919,
+      "covered": true
+    },
+    {
+      "id": "lq21",
+      "query": "What grade is given on the transcript if a student leaves an exam without permission?",
+      "in_domain": true,
+      "best_match_id": "q07",
+      "best_match_question": "Under what circumstances is a grade of W assigned on a student transcript for course withdrawal?",
+      "similarity": 0.3661,
+      "covered": false
+    },
+    {
+      "id": "lq22",
+      "query": "Can a student take a semester freeze during their first semester of admission?",
+      "in_domain": true,
+      "best_match_id": "q03",
+      "best_match_question": "What is the maximum credit hour load allowed for an undergraduate student during a regular semester?",
+      "similarity": 0.3536,
+      "covered": false
+    },
+    {
+      "id": "lq23",
+      "query": "What are the rules regarding repeating a course in which a student already got a B grade?",
+      "in_domain": true,
+      "best_match_id": "q09",
+      "best_match_question": "Under the current 2026 handbook versus the superseded 2023 regulations, what are the grade replacement rules when repeating a course?",
+      "similarity": 0.7804,
+      "covered": true
+    },
+    {
+      "id": "lq24",
+      "query": "How is semester GPA calculated when a student has an incomplete I grade?",
+      "in_domain": true,
+      "best_match_id": "q14",
+      "best_match_question": "What penalty is imposed when an undergraduate student receives an FA grade in a course?",
+      "similarity": 0.3593,
+      "covered": false
+    },
+    {
+      "id": "lq25",
+      "query": "What disciplinary action is taken if a student is caught submitting someone else's code?",
+      "in_domain": true,
+      "best_match_id": "q24",
+      "best_match_question": "According to the Computing Laboratory regulations, what action is taken against students running unauthorized packet sniffing tools?",
+      "similarity": 0.2692,
+      "covered": false
+    },
+    {
+      "id": "lq26",
+      "query": "What is the minimum passing grade in an undergraduate theory course?",
+      "in_domain": true,
+      "best_match_id": "q14",
+      "best_match_question": "What penalty is imposed when an undergraduate student receives an FA grade in a course?",
+      "similarity": 0.7968,
+      "covered": true
+    },
+    {
+      "id": "lq27",
+      "query": "Are students allowed to borrow reference books overnight from the university library?",
+      "in_domain": true,
+      "best_match_id": "q12",
+      "best_match_question": "What is the tuition fee per credit hour for undergraduate students according to the university Fee Structure?",
+      "similarity": 0.3137,
+      "covered": false
+    },
+    {
+      "id": "lq28",
+      "query": "What is the procedure for an official transcript request before convocation?",
+      "in_domain": true,
+      "best_match_id": "q07",
+      "best_match_question": "Under what circumstances is a grade of W assigned on a student transcript for course withdrawal?",
+      "similarity": 0.2063,
+      "covered": false
+    },
+    {
+      "id": "lq29",
+      "query": "How do female students apply for on-campus hostel rooms and what is the security deposit?",
+      "in_domain": false,
+      "best_match_id": "q16",
+      "best_match_question": "How do undergraduate students apply for a hostel room and what is the hostel security deposit fee?",
+      "similarity": 0.8451,
+      "covered": true
+    },
+    {
+      "id": "lq30",
+      "query": "What are the curfew hours and guest entry rules for the boys hostel building?",
+      "in_domain": false,
+      "best_match_id": "q17",
+      "best_match_question": "What are the curfew timings and visitor rules for campus student residence hostels?",
+      "similarity": 0.7501,
+      "covered": true
+    },
+    {
+      "id": "lq31",
+      "query": "What is the weekend schedule and stop list for the campus student shuttle bus to Rawalpindi?",
+      "in_domain": false,
+      "best_match_id": "q17",
+      "best_match_question": "What are the curfew timings and visitor rules for campus student residence hostels?",
+      "similarity": 0.2063,
+      "covered": false
+    },
+    {
+      "id": "lq32",
+      "query": "What are the operating hours and monthly pass prices for the university gym and swimming pool?",
+      "in_domain": false,
+      "best_match_id": "q12",
+      "best_match_question": "What is the tuition fee per credit hour for undergraduate students according to the university Fee Structure?",
+      "similarity": 0.3536,
+      "covered": false
+    },
+    {
+      "id": "lq33",
+      "query": "What meal packages are offered at the student cafeteria and how much does a monthly lunch card cost?",
+      "in_domain": false,
+      "best_match_id": "q16",
+      "best_match_question": "How do undergraduate students apply for a hostel room and what is the hostel security deposit fee?",
+      "similarity": 0.1768,
+      "covered": false
+    },
+    {
+      "id": "lq34",
+      "query": "Where do students purchase parking permits for motorbikes and cars on campus?",
+      "in_domain": false,
+      "best_match_id": "q17",
+      "best_match_question": "What are the curfew timings and visitor rules for campus student residence hostels?",
+      "similarity": 0.2029,
+      "covered": false
+    },
+    {
+      "id": "lq35",
+      "query": "What is the monthly admission fee and child age limit for the campus day-care center?",
+      "in_domain": false,
+      "best_match_id": "q20",
+      "best_match_question": "What is the admission policy and monthly charge for the campus day-care center for faculty children?",
+      "similarity": 0.8367,
+      "covered": true
+    },
+    {
+      "id": "lq36",
+      "query": "What monthly living allowance and flight assistance does the university give for study abroad semesters?",
+      "in_domain": false,
+      "best_match_id": "q19",
+      "best_match_question": "What monthly stipend and flight allowance does the university provide for foreign exchange student semesters?",
+      "similarity": 0.8187,
+      "covered": true
+    },
+    {
+      "id": "lq37",
+      "query": "What are the nomination guidelines and voting rules for university student council elections?",
+      "in_domain": false,
+      "best_match_id": "q17",
+      "best_match_question": "What are the curfew timings and visitor rules for campus student residence hostels?",
+      "similarity": 0.2063,
+      "covered": false
+    },
+    {
+      "id": "lq38",
+      "query": "Does student health insurance provide coverage for dental consultations and spectacles?",
+      "in_domain": false,
+      "best_match_id": "q19",
+      "best_match_question": "What monthly stipend and flight allowance does the university provide for foreign exchange student semesters?",
+      "similarity": 0.1743,
+      "covered": false
+    },
+    {
+      "id": "lq39",
+      "query": "Can registered alumni access the university sports complex and football ground on Sundays?",
+      "in_domain": false,
+      "best_match_id": "q18",
+      "best_match_question": "What are the opening timings and membership fees for the campus swimming pool and gymnasium?",
+      "similarity": 0.2,
+      "covered": false
+    },
+    {
+      "id": "lq40",
+      "query": "What discounts are available at the campus bookstore for academic stationery and notebooks?",
+      "in_domain": false,
+      "best_match_id": "q17",
+      "best_match_question": "What are the curfew timings and visitor rules for campus student residence hostels?",
+      "similarity": 0.2063,
+      "covered": false
+    }
+  ]
+}

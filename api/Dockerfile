@@ -16,6 +16,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy application source code
 COPY app/ app/
+COPY eval/ eval/
 
 # Set ownership to non-root user
 RUN chown -R appuser:appuser /app

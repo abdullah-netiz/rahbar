@@ -46,8 +46,8 @@ def load_traces(path: Path | None, window_seconds: float = 0.0) -> list[dict[str
     """Loads matching traces from file or default paths."""
     candidates = [
         path,
-        Path("/traces/traces.jsonl"),
         Path("traces/traces.jsonl"),
+        Path("/traces/traces.jsonl"),
         Path("rahbar/traces/traces.jsonl"),
     ]
     target: Path | None = None

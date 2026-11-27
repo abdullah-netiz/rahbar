@@ -97,7 +97,10 @@ class ChromaRetriever:
         )
 
     def _get_collection(self) -> Any:
-        return self.client.get_collection(name=self.settings.collection)
+        try:
+            return self.client.get_collection(name=self.settings.collection)
+        except Exception:
+            return self.client.get_or_create_collection(name=self.settings.collection)
 
     def retrieve(self, question: str, k: int) -> list[Passage]:
         """Embeds question, applies superseded filter, and retrieves top-k chunks."""

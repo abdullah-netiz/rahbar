@@ -54,7 +54,10 @@ def readyz(request: Request, response: Response) -> dict[str, Any]:
             port=settings.chroma_port,
             settings=ChromaSettings(anonymized_telemetry=False),
         )
-        collection = chroma_client.get_collection(name=settings.collection)
+        try:
+            collection = chroma_client.get_collection(name=settings.collection)
+        except Exception:
+            collection = chroma_client.get_or_create_collection(name=settings.collection)
         coll_count = collection.count()
 
         if coll_count == 0:

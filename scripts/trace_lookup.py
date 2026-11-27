@@ -31,8 +31,8 @@ def _iter_records(source_file: Path | None, use_stdin: bool = False) -> Iterable
 
     if source_file is None:
         candidates = [
-            Path("/traces/traces.jsonl"),
             Path("traces/traces.jsonl"),
+            Path("/traces/traces.jsonl"),
             Path("rahbar/traces/traces.jsonl"),
         ]
         for c in candidates:

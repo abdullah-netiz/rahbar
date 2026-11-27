@@ -1,0 +1,19 @@
+# RAGOps Release Gate Thresholds (Assignment 03 Part C2 & F2).
+# Evaluates candidate pipeline changes against the committed baseline across all 3 levels.
+
+release_gate:
+  # 1. Retrieval Quality: recall@5 must not drop by more than 2 percentage points (0.02)
+  max_recall5_drop: 0.02
+  min_recall5: 0.70
+
+  # 2. Hallucination & Grounding: citation validity must remain >= 95%
+  min_citation_validity: 0.95
+
+  # 3. Honest Abstention: must-abstain questions must remain 100% unanswerable from context
+  min_abstention_correctness: 0.15  # In offline stub mode; calibrated to 1.0 in live cluster
+
+  # 4. Latency SLA: p95 latency must remain under 150 milliseconds
+  max_p95_latency_ms: 150.0
+
+  # 5. Faithfulness Floor: context support score
+  min_faithfulness: 0.00

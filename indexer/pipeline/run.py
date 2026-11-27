@@ -136,6 +136,14 @@ def run_pipeline(settings: IndexerSettings, force_reindex: bool = False, verify_
     archive_dir.mkdir(parents=True, exist_ok=True)
     quarantine_dir.mkdir(parents=True, exist_ok=True)
 
+    # If corpus directory has no documents (e.g. newly mounted empty PVC in Kubernetes),
+    # seed it from bundled corpus data
+    if not any(corpus_path.glob("*.md")) and not any(corpus_path.glob("*.pdf")):
+        for seed_dir in [Path("/corpus_seed"), Path("/app/data")]:
+            if seed_dir.exists():
+                shutil.copytree(seed_dir, corpus_path, dirs_exist_ok=True)
+                break
+
     previous_state = {} if force_reindex else _load_index_state(state_file)
     discovered = discover(settings.corpus_dir)
 

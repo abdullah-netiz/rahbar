@@ -26,6 +26,7 @@ COPY pipeline/ pipeline/
 
 # Copy corpus documents
 COPY data/ /corpus/
+COPY data/ /corpus_seed/
 
 # Set ownership
 RUN chown -R indexeruser:indexeruser /app /corpus

@@ -153,7 +153,10 @@ def run_level2_evaluation(
 
     # If no custom retrieve_fn passed, use a smart semantic retriever over corpus fixtures
     if retrieve_fn is None:
-        from api.app.retrieval.stub import StubRetriever
+        try:
+            from app.retrieval.stub import StubRetriever
+        except ImportError:
+            from api.app.retrieval.stub import StubRetriever
 
         stub = StubRetriever()
 

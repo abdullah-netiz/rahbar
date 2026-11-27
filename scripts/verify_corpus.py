@@ -4,18 +4,18 @@
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from pathlib import Path
+from typing import Any
 
 # Add indexer and api to sys.path
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR / "indexer"))
 
-from pipeline.clean import clean
-from pipeline.extract import extract
-from pipeline.run import discover
-from pipeline.verify import DocumentVerifier
+from pipeline.clean import clean  # noqa: E402
+from pipeline.extract import extract  # noqa: E402
+from pipeline.run import discover  # noqa: E402
+from pipeline.verify import DocumentVerifier  # noqa: E402
 
 
 def run_verification(corpus_dir: str, output_report: str, quarantine_dir: str = "corpus/quarantine") -> int:
@@ -29,11 +29,11 @@ def run_verification(corpus_dir: str, output_report: str, quarantine_dir: str = 
         print(f"No documents found in '{corpus_dir}'.")
         return 0
 
-    print(f"\n========================================================")
-    print(f"  RAHBAR RAGOps: Corpus Verification Stage (A1)")
+    print("\n========================================================")
+    print("  RAHBAR RAGOps: Corpus Verification Stage (A1)")
     print(f"  Target Corpus: {corpus_dir} ({len(docs_info)} files)")
     print(f"  Quarantine Dir: {quarantine_dir}")
-    print(f"========================================================\n")
+    print("========================================================\n")
 
     from pipeline.run import _extract_title, _front_matter
 

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -29,12 +30,53 @@ def load_json(path: str | Path) -> dict[str, Any]:
     return json.loads(p.read_text(encoding="utf-8"))
 
 
-def load_thresholds(path: str | Path) -> dict[str, Any]:
-    p = Path(path)
-    if not p.exists():
-        sys.exit(f"Thresholds file not found: {path}")
-    data = yaml.safe_load(p.read_text(encoding="utf-8"))
-    return data.get("release_gate", {})
+def load_thresholds(path: str | Path | None = None) -> dict[str, Any]:
+    thresholds: dict[str, Any] = {}
+    if path:
+        p = Path(path)
+        if p.exists():
+            data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+            thresholds = data.get("release_gate", {})
+        elif isinstance(path, str) and not path.endswith((".yaml", ".yml")):
+            # In case path was passed as something else
+            pass
+        else:
+            # File specified explicitly but does not exist
+            sys.exit(f"Thresholds file not found: {path}")
+
+    # Environment variable overrides (from ConfigMap in Kubernetes or CI)
+    if "MAX_RECALL5_DROP" in os.environ:
+        try:
+            thresholds["max_recall5_drop"] = float(os.environ["MAX_RECALL5_DROP"])
+        except ValueError:
+            pass
+    if "MIN_RECALL5" in os.environ:
+        try:
+            thresholds["min_recall5"] = float(os.environ["MIN_RECALL5"])
+        except ValueError:
+            pass
+    if "MIN_CITATION_VALIDITY" in os.environ:
+        try:
+            thresholds["min_citation_validity"] = float(os.environ["MIN_CITATION_VALIDITY"])
+        except ValueError:
+            pass
+    if "MIN_ABSTENTION" in os.environ:
+        try:
+            thresholds["min_abstention_correctness"] = float(os.environ["MIN_ABSTENTION"])
+        except ValueError:
+            pass
+    if "MIN_ABSTENTION_CORRECTNESS" in os.environ:
+        try:
+            thresholds["min_abstention_correctness"] = float(os.environ["MIN_ABSTENTION_CORRECTNESS"])
+        except ValueError:
+            pass
+    if "MAX_P95_LATENCY_MS" in os.environ:
+        try:
+            thresholds["max_p95_latency_ms"] = float(os.environ["MAX_P95_LATENCY_MS"])
+        except ValueError:
+            pass
+
+    return thresholds
 
 
 def evaluate_gate(
@@ -66,6 +108,19 @@ def evaluate_gate(
         "passed": passed_recall_drop,
         "detail": f"Drop of {recall_drop:+.4f} (Allowed: <= {max_drop})",
     })
+
+    # Rule 1b: recall@5 absolute floor (if configured)
+    if "min_recall5" in thresholds:
+        min_rec5 = thresholds["min_recall5"]
+        passed_min_rec5 = c_recall5 >= min_rec5
+        checks.append({
+            "rule": "recall@5 absolute minimum",
+            "baseline": b_recall5,
+            "candidate": c_recall5,
+            "required_min": min_rec5,
+            "passed": passed_min_rec5,
+            "detail": f"Observed {c_recall5:.4f} (Required: >= {min_rec5:.4f})",
+        })
 
     # Rule 2: Citation Grounding Validity
     c_cites = c_e2e.get("citation_validity", 0.0)

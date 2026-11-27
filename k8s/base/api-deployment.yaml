@@ -82,7 +82,12 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            - name: traces-data
+              mountPath: /traces
       volumes:
         - name: tmp
           emptyDir: {}
+        - name: traces-data
+          persistentVolumeClaim:
+            claimName: traces-pvc
 

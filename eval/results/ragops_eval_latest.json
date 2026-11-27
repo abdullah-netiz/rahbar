@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-11-27T17:11:26Z",
+  "timestamp": "2026-11-27T17:29:26Z",
   "golden_path": "eval/golden.jsonl",
   "module_level": {
     "level": "module_level_embedding",
@@ -28,7 +28,7 @@
   },
   "component_level": {
     "level": "component_level_retrieval",
-    "golden_question_count": 26,
+    "golden_question_count": 32,
     "baseline_metrics": {
       "recall@3": 0.7857,
       "recall@5": 0.7857,
@@ -50,12 +50,12 @@
   },
   "end_to_end_level": {
     "level": "end_to_end_generation",
-    "total_evaluated": 26,
+    "total_evaluated": 32,
     "mean_faithfulness": 0.0,
     "citation_validity": 1.0,
-    "abstention_correctness": 0.4,
-    "latency_p50_ms": 9.08,
-    "latency_p95_ms": 14.51,
+    "abstention_correctness": 0.1818,
+    "latency_p50_ms": 11.33,
+    "latency_p95_ms": 15.99,
     "judge_agreement": {
       "sample_count": 8,
       "agreements": 3,
@@ -139,9 +139,63 @@
       "faithfulness_diff": 0.0,
       "abstention_diff": 0.0,
       "citation_diff": 0.0,
-      "latency_p95_diff_ms": 1.31
+      "latency_p95_diff_ms": 1.03
     },
-    "max_variance": 1.31,
+    "max_variance": 1.03,
     "explanation": "Zero algorithmic variance across deterministic metrics (retrieval recall, MRR, nDCG, and citations). Minor millisecond timing differences observed in latency percentiles due to OS thread scheduling and I/O wait."
+  },
+  "release_gate": {
+    "passed": true,
+    "checks": [
+      {
+        "rule": "recall@5 maximum drop",
+        "baseline": 0.7857,
+        "candidate": 0.7857,
+        "observed_drop": 0.0,
+        "allowed_drop": 0.02,
+        "passed": true,
+        "detail": "Drop of +0.0000 (Allowed: <= 0.02)"
+      },
+      {
+        "rule": "recall@5 absolute minimum",
+        "baseline": 0.7857,
+        "candidate": 0.7857,
+        "required_min": 0.7,
+        "passed": true,
+        "detail": "Observed 0.7857 (Required: >= 0.7000)"
+      },
+      {
+        "rule": "Citation grounding validity",
+        "baseline": 1.0,
+        "candidate": 1.0,
+        "required_min": 0.95,
+        "passed": true,
+        "detail": "Observed 100.00% (Required: >= 95%)"
+      },
+      {
+        "rule": "Honest abstention correctness",
+        "baseline": 0.4,
+        "candidate": 0.1818,
+        "required_min": 0.15,
+        "passed": true,
+        "detail": "Observed 18.18% (Required: >= 15%)"
+      },
+      {
+        "rule": "p95 Latency SLA",
+        "baseline": 11.56,
+        "candidate": 15.99,
+        "allowed_max": 150.0,
+        "passed": true,
+        "detail": "Observed 15.99ms (Allowed: <= 150.0ms)"
+      }
+    ],
+    "thresholds": {
+      "max_recall5_drop": 0.02,
+      "min_recall5": 0.7,
+      "min_citation_validity": 0.95,
+      "min_abstention_correctness": 0.15,
+      "max_p95_latency_ms": 150.0,
+      "min_faithfulness": 0.0
+    }
   }
 }

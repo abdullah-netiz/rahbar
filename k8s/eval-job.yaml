@@ -1,0 +1,55 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: eval-suite
+  namespace: rahbar
+  labels:
+    app.kubernetes.io/name: eval-suite
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: eval-suite
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      containers:
+        - name: eval
+          image: rahbar-api:dev
+          imagePullPolicy: IfNotPresent
+          command:
+            - python
+            - eval/run_ragops_eval.py
+            - --golden
+            - eval/golden.jsonl
+            - --output-dir
+            - /eval-results
+            - --gate
+            - eval/gate_thresholds.yaml
+          envFrom:
+            - configMapRef:
+                name: rahbar-config
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 1000m
+              memory: 1Gi
+          volumeMounts:
+            - name: eval-results
+              mountPath: /eval-results
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: eval-results
+          persistentVolumeClaim:
+            claimName: eval-results-pvc
+        - name: tmp
+          emptyDir: {}

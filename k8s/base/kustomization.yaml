@@ -6,13 +6,18 @@ namespace: rahbar
 resources:
   - namespace.yaml
   - configmap.yaml
+  - traces-pvc.yaml
+  - corpus-pvc.yaml
+  - eval-results-pvc.yaml
   - services.yaml
   - chroma-statefulset.yaml
   - redis.yaml
   - api-deployment.yaml
+  - api-candidate-deployment.yaml
   - ui-deployment.yaml
   - indexer-job.yaml
   - reindex-cronjob.yaml
+  - eval-job.yaml
   - ingress.yaml
   - hpa.yaml
   - networkpolicy.yaml

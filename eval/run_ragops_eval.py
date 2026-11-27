@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import random
 import sys
 import time
@@ -26,6 +27,7 @@ sys.path.insert(0, str(BASE_DIR))
 from eval.level1_embedding import run_level1_evaluation  # noqa: E402
 from eval.level2_retrieval import run_level2_evaluation  # noqa: E402
 from eval.level3_generation import run_level3_evaluation  # noqa: E402
+from eval.release_gate import evaluate_gate, load_json, load_thresholds, print_gate_report  # noqa: E402
 
 
 def set_seed(seed: int = 42) -> None:
@@ -140,6 +142,23 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Run complete Part B RAGOps evaluation suite.")
     parser.add_argument("--golden", default="eval/golden.jsonl", help="Path to golden questions JSONL")
     parser.add_argument("--output-dir", default="eval/results", help="Directory for evaluation results")
+    parser.add_argument(
+        "--gate",
+        nargs="?",
+        const="eval/gate_thresholds.yaml",
+        default=None,
+        help="Path to gate thresholds YAML or enable gate checking",
+    )
+    parser.add_argument(
+        "--baseline",
+        default="eval/results/baseline_ragops.json",
+        help="Path to baseline evaluation JSON",
+    )
+    parser.add_argument(
+        "--enforce-gate",
+        action="store_true",
+        help="Enforce release gate checks (exit non-zero on failure)",
+    )
     args = parser.parse_args()
 
     out_dir = Path(args.output_dir)
@@ -175,6 +194,60 @@ def main() -> int:
     print_summary_table(final_payload)
     print(f"Full results written to: {ts_file}")
     print(f"Updated latest results at: {latest_file}\n")
+
+    # Evaluate Release Gate if requested via flag, argument, or ConfigMap env vars
+    gate_env_keys = [
+        "MAX_RECALL5_DROP",
+        "MIN_RECALL5",
+        "MIN_CITATION_VALIDITY",
+        "MIN_ABSTENTION",
+        "MAX_P95_LATENCY_MS",
+    ]
+    has_gate_env = any(k in os.environ for k in gate_env_keys)
+    should_evaluate_gate = args.gate is not None or args.enforce_gate or has_gate_env
+
+    if should_evaluate_gate:
+        gate_path = args.gate if args.gate else "eval/gate_thresholds.yaml"
+        thresholds = load_thresholds(gate_path)
+        baseline_path = Path(args.baseline)
+        if baseline_path.exists():
+            baseline_data = load_json(baseline_path)
+        else:
+            baseline_data = final_payload
+
+        all_passed, checks = evaluate_gate(final_payload, baseline_data, thresholds)
+        final_payload["release_gate"] = {
+            "passed": all_passed,
+            "checks": checks,
+            "thresholds": thresholds,
+        }
+        # Update output files with gate results
+        ts_file.write_text(json.dumps(final_payload, indent=2), encoding="utf-8")
+        latest_file.write_text(json.dumps(final_payload, indent=2), encoding="utf-8")
+
+        gate_file = out_dir / "gate_decision.json"
+        gate_file.write_text(
+            json.dumps(
+                {
+                    "passed": all_passed,
+                    "checks": checks,
+                    "thresholds": thresholds,
+                },
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+
+        print_gate_report(str(latest_file), str(baseline_path), all_passed, checks)
+
+        if not all_passed:
+            print(
+                "[GATE DECISION] REJECTED: Candidate evaluation failed one or more release gate checks.",
+                file=sys.stderr,
+            )
+            return 1
+
+        print("[GATE DECISION] APPROVED: Candidate passed all release gate checks.")
 
     return 0
 

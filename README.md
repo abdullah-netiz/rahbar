@@ -263,6 +263,35 @@ python eval/run_ragops_eval.py --golden eval/golden.jsonl --output-dir eval/resu
 python scripts/coverage_check.py --threshold 0.70 --output eval/results/coverage_report.json
 ```
 
+### Part F: Run It on Kubernetes (RAGOps Cluster Operations)
+
+```bash
+# F1. Deploy full stack with persistent volume claims (traces, corpus, eval-results)
+kubectl apply -k k8s/base
+
+# F2. Run the offline evaluation suite as an in-cluster Kubernetes Job
+kubectl apply -f k8s/base/eval-job.yaml
+kubectl wait --for=condition=complete job/eval-suite -n rahbar --timeout=120s
+kubectl logs job/eval-suite -n rahbar
+
+# F2. Dynamically modify release gate thresholds via ConfigMap (without image rebuild)
+kubectl patch configmap rahbar-config -n rahbar --type merge -p '{"data":{"MIN_RECALL5":"0.95"}}'
+kubectl delete job eval-suite -n rahbar
+kubectl apply -f k8s/base/eval-job.yaml   # Observe release gate FAIL in logs
+
+# F3. Deploy candidate release with isolated collection
+kubectl apply -f k8s/base/api-candidate-deployment.yaml
+
+# F3. Zero-downtime rolling update to live production deployment
+kubectl set image deployment/api api=rahbar-api:candidate -n rahbar
+kubectl rollout status deployment/api -n rahbar
+
+# F3. Roll back bad release and verify previous collection in traces
+kubectl rollout undo deployment/api -n rahbar
+kubectl rollout status deployment/api -n rahbar
+python scripts/trace_lookup.py <trace_id>
+```
+
 ---
 
 ## Submission & Deliverables

@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-11-22T06:21:15Z",
+  "timestamp": "2026-11-27T17:11:26Z",
   "golden_path": "eval/golden.jsonl",
   "module_level": {
     "level": "module_level_embedding",
@@ -8,7 +8,7 @@
     "unrelated_pair_count": 15,
     "mean_unrelated_similarity": 0.1038,
     "separation_gap": 0.0987,
-    "latency_per_chunk_ms": 0.21,
+    "latency_per_chunk_ms": 0.22,
     "determinism_max_diff": 0.0,
     "is_deterministic": true,
     "sample_paraphrase_sims": [
@@ -54,8 +54,8 @@
     "mean_faithfulness": 0.0,
     "citation_validity": 1.0,
     "abstention_correctness": 0.4,
-    "latency_p50_ms": 6.8,
-    "latency_p95_ms": 11.56,
+    "latency_p50_ms": 9.08,
+    "latency_p95_ms": 14.51,
     "judge_agreement": {
       "sample_count": 8,
       "agreements": 3,
@@ -139,9 +139,9 @@
       "faithfulness_diff": 0.0,
       "abstention_diff": 0.0,
       "citation_diff": 0.0,
-      "latency_p95_diff_ms": 1.97
+      "latency_p95_diff_ms": 1.31
     },
-    "max_variance": 1.97,
+    "max_variance": 1.31,
     "explanation": "Zero algorithmic variance across deterministic metrics (retrieval recall, MRR, nDCG, and citations). Minor millisecond timing differences observed in latency percentiles due to OS thread scheduling and I/O wait."
   }
 }

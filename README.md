@@ -250,6 +250,19 @@ python scripts/trace_summary.py --window 3600 --output eval/results/trace_summar
 python scripts/trace_summary.py
 ```
 
+### Part E: Drift and Coverage Checking
+
+```bash
+# E2. Run live query coverage verification (Before gap closing - Decision: FAIL)
+python scripts/coverage_check.py --threshold 0.70 --output eval/results/coverage_report_before.json --no-exit-code
+
+# E3. Run full evaluation suite after ingesting Batch B (data drift assessment)
+python eval/run_ragops_eval.py --golden eval/golden.jsonl --output-dir eval/results
+
+# E4. Run live query coverage verification after gap closing (Decision: PASS)
+python scripts/coverage_check.py --threshold 0.70 --output eval/results/coverage_report.json
+```
+
 ---
 
 ## Submission & Deliverables

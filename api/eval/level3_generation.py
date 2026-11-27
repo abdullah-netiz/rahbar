@@ -203,10 +203,11 @@ def run_level3_evaluation(
     else:
         os.environ["RETRIEVER"] = "stub"
         os.environ["LLM_PROVIDER"] = "stub"
+        from fastapi.testclient import TestClient
+
         from app.main import app
         from app.providers.llm.stub import StubProvider
         from app.retrieval.stub import StubRetriever
-        from fastapi.testclient import TestClient
 
         with TestClient(app) as client:
             app.state.retriever = StubRetriever()

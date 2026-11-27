@@ -21,13 +21,14 @@ import time
 from pathlib import Path
 from typing import Any
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(BASE_DIR))
+from eval.level1_embedding import run_level1_evaluation
+from eval.level2_retrieval import run_level2_evaluation
+from eval.level3_generation import run_level3_evaluation
+from eval.release_gate import evaluate_gate, load_json, load_thresholds, print_gate_report
 
-from eval.level1_embedding import run_level1_evaluation  # noqa: E402
-from eval.level2_retrieval import run_level2_evaluation  # noqa: E402
-from eval.level3_generation import run_level3_evaluation  # noqa: E402
-from eval.release_gate import evaluate_gate, load_json, load_thresholds, print_gate_report  # noqa: E402
+BASE_DIR = Path(__file__).resolve().parent.parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
 
 
 def set_seed(seed: int = 42) -> None:

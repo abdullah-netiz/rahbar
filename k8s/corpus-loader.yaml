@@ -1,0 +1,57 @@
+# Helper pod for the demo: "ingest a small batch of documents you have not seen".
+# It mounts the data lake (corpus-pvc) so new files can be copied onto it, after
+# which the ingestion Job verifies and indexes them. It uses the indexer image
+# (already loaded into minikube) and only sleeps; it never touches Chroma.
+#
+#   kubectl apply -f k8s/corpus-loader.yaml
+#   kubectl wait --for=condition=Ready pod/corpus-loader -n rahbar --timeout=60s
+#   kubectl cp ./new_docs/. rahbar/corpus-loader:/corpus/
+#   kubectl exec -n rahbar corpus-loader -- ls -la /corpus /corpus/quarantine /corpus/archive
+#   # copy result files out of the cluster for the repository (eval/results/):
+#   kubectl cp rahbar/corpus-loader:/eval-results/. ./eval/results/cluster/
+#   kubectl delete pod corpus-loader -n rahbar
+#   kubectl create job --from=cronjob/reindex ingest-demo -n rahbar
+apiVersion: v1
+kind: Pod
+metadata:
+  name: corpus-loader
+  namespace: rahbar
+  labels:
+    app.kubernetes.io/name: corpus-loader
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10002
+    runAsGroup: 10002
+    fsGroup: 10002
+  containers:
+    - name: loader
+      image: rahbar-indexer:dev
+      imagePullPolicy: IfNotPresent
+      command: ["sleep", "3600"]
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          cpu: 100m
+          memory: 128Mi
+      volumeMounts:
+        - name: corpus-data
+          mountPath: /corpus
+        - name: eval-results
+          mountPath: /eval-results
+  volumes:
+    - name: corpus-data
+      persistentVolumeClaim:
+        claimName: corpus-pvc
+    - name: eval-results
+      persistentVolumeClaim:
+        claimName: eval-results-pvc

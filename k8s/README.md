@@ -1,101 +1,190 @@
-# RAHBAR Kubernetes Architecture & RAGOps Manifests (Part F)
+# RAHBAR on Kubernetes: RAGOps manifests (Part F)
 
-This directory contains the production Kubernetes manifests for deploying the RAHBAR grounded RAG system and running RAGOps lifecycle operations.
+Every manifest is in this directory. A fresh cluster reaches a working pipeline with
+the commands below, in this order. Namespace: `rahbar`.
 
----
+## 0. Layout
 
-## Directory Structure
+| File | Object | RAGOps responsibility |
+|---|---|---|
+| `base/namespace.yaml` | Namespace | isolation of the whole pipeline |
+| `base/configmap.yaml` | ConfigMap `rahbar-config` | runtime settings, embedding pin + version, **release-gate thresholds** |
+| `base/corpus-pvc.yaml` | PVC `corpus-pvc` | data lake, `quarantine/`, `archive/`, index state (survive restarts) |
+| `base/traces-pvc.yaml` | PVC `traces-pvc` | `/traces/traces.jsonl`, the trace log for the report scripts |
+| `base/eval-results-pvc.yaml` | PVC `eval-results-pvc` | evaluation result files and gate decisions |
+| `base/chroma-statefulset.yaml` | StatefulSet + PVC | vector store |
+| `base/services.yaml` | Services | `api`, `chroma`, `redis`, `ui` |
+| `base/api-deployment.yaml` | Deployment `api` | live query pipeline; `maxUnavailable: 0` rolling update |
+| `base/indexer-job.yaml` | Job `indexer` | ingest + verify + incremental update: **the only writer to Chroma** |
+| `base/reindex-cronjob.yaml` | CronJob `reindex` | the same ingestion on a schedule (`concurrencyPolicy: Forbid`) |
+| `base/networkpolicy.yaml` | NetworkPolicies | default deny; only indexer pods may reach Chroma besides the read-only APIs |
+| `base/indexer-candidate-job.yaml` | Job `indexer-candidate` | builds the candidate collection `rahbar-candidate` (applied explicitly) |
+| `base/api-candidate-deployment.yaml` | Deployment + Service `api-candidate-svc` | the candidate pipeline (applied explicitly) |
+| `eval-job.yaml` (= `base/eval-job.yaml`) | Job `eval-suite` | Part B suite + release gate; fails the Job when the gate fails |
+| `corpus-loader.yaml` | Pod | copy unseen documents onto the data lake; copy results out |
+| `overlays/dev`, `overlays/kind`, `overlays/prod` | Kustomize | image tags; `kind` also points Ollama at `host.docker.internal` |
 
-```
-k8s/
-â”œâ”€â”€ base/
-â”‚   â”œâ”€â”€ namespace.yaml                   # rahbar dedicated namespace
-â”‚   â”œâ”€â”€ configmap.yaml                   # Runtime settings & dynamic release gate thresholds
-â”‚   â”œâ”€â”€ secret.placeholder.yaml          # Gitignored secret template for LLM API keys
-â”‚   â”œâ”€â”€ traces-pvc.yaml                  # 1Gi PVC mounted at /traces for persistent trace logging
-â”‚   â”œâ”€â”€ corpus-pvc.yaml                  # 1Gi PVC mounted at /corpus for data lake, quarantine, & archive
-â”‚   â”œâ”€â”€ eval-results-pvc.yaml            # 1Gi PVC mounted at /eval-results for eval benchmarks & reports
-â”‚   â”œâ”€â”€ services.yaml                    # ClusterIP services for API, Chroma, Redis, and UI
-â”‚   â”œâ”€â”€ chroma-statefulset.yaml          # Chroma vector store with volumeClaimTemplates (Reader/Writer isolation)
-â”‚   â”œâ”€â”€ redis.yaml                       # Semantic query cache with persistent storage
-â”‚   â”œâ”€â”€ api-deployment.yaml              # Production API (3 replicas, maxUnavailable: 0, probes)
-â”‚   â”œâ”€â”€ api-candidate-deployment.yaml    # Candidate API (isolated collection, candidate image)
-â”‚   â”œâ”€â”€ ui-deployment.yaml               # Web frontend chat interface
-â”‚   â”œâ”€â”€ indexer-job.yaml                 # Batch ingestion & verification Job (sole writer to Chroma)
-â”‚   â”œâ”€â”€ reindex-cronjob.yaml             # Scheduled weekly re-indexing CronJob
-â”‚   â”œâ”€â”€ eval-job.yaml                    # Three-level evaluation suite Job with dynamic release gate enforcement
-â”‚   â”œâ”€â”€ ingress.yaml                     # NGINX Ingress rules (/ to UI, /api to API)
-â”‚   â”œâ”€â”€ hpa.yaml                         # HorizontalPodAutoscaler (CPU 70%, 3 to 8 replicas)
-â”‚   â”œâ”€â”€ networkpolicy.yaml               # Deny-by-default egress & ingress security policies
-â”‚   â””â”€â”€ kustomization.yaml               # Base Kustomize bundle
-â”œâ”€â”€ overlays/
-â”‚   â”œâ”€â”€ dev/                             # Local development overlay (local image tags)
-â”‚   â””â”€â”€ prod/                            # Production registry overlay
-â””â”€â”€ eval-job.yaml                        # Standalone copy for direct kubectl apply
-```
+## 1. Fresh cluster
 
----
-
-## 1. Storage & Persistence (F1)
-
-| PVC Name | Size | Mount Path | Purpose |
-|---|---|---|---|
-| `traces-pvc` | 1Gi | `/traces` in API | Stores `traces.jsonl` query traces so observability persists across pod restarts |
-| `corpus-pvc` | 1Gi | `/corpus` in Indexer | Persists raw data lake, `/corpus/quarantine/` problem docs, and archived document versions |
-| `eval-results-pvc` | 1Gi | `/eval-results` in Eval Job | Stores evaluation reports, benchmark JSONs, and release gate decisions |
-| `chroma-data` | 1Gi | `/chroma/chroma` in Chroma | Vector store index data (backed by StatefulSet `volumeClaimTemplates`) |
-| `redis-data` | 1Gi | `/data` in Redis | Semantic cache append-only file persistence |
-
----
-
-## 2. In-Cluster Evaluation Job & Dynamic Release Gate (F2)
-
-The offline 3-level evaluation suite (`eval/run_ragops_eval.py`) runs inside the cluster as a batch Job:
+Ollama runs on the host and must have both models:
 
 ```bash
-# Submit evaluation Job
-kubectl apply -f k8s/base/eval-job.yaml
-
-# Wait for completion and inspect execution logs
-kubectl wait --for=condition=complete job/eval-suite -n rahbar --timeout=120s
-kubectl logs job/eval-suite -n rahbar
+OLLAMA_HOST=0.0.0.0 ollama serve
+ollama pull llama3.2:3b
+ollama pull nomic-embed-text
 ```
 
-### Dynamic Threshold Control via ConfigMap
-The release gate reads thresholds directly from `rahbar-config` ConfigMap keys:
-- `MAX_RECALL5_DROP`: maximum allowable drop in recall@5 against baseline (e.g. `0.02`)
-- `MIN_RECALL5`: absolute floor for retrieval recall@5 (e.g. `0.70`)
-- `MIN_CITATION_VALIDITY`: citation grounding floor (e.g. `0.95`)
-- `MIN_ABSTENTION`: unanswerable question refusal floor (e.g. `0.15`)
-- `MAX_P95_LATENCY_MS`: latency SLA ceiling (e.g. `150.0`)
+**kind** (what this repository was last run on):
 
-Modifying any threshold via `kubectl edit configmap rahbar-config -n rahbar` instantly alters release gate decisions on subsequent Job runs **without rebuilding container images**.
-
----
-
-## 3. Controlled Release Workflow (F3)
-
-### Step 1: Deploy Candidate Deployment
-Deploy the candidate pipeline alongside production with an isolated collection (`rahbar-candidate`):
 ```bash
+kind create cluster --name rahbar-cluster
+make images-kind                       # builds rahbar-{api,indexer,ui}:dev, loads them into kind
+kubectl apply -f k8s/base/namespace.yaml
+kubectl create secret generic rahbar-secret -n rahbar \
+  --from-literal=LLM_API_KEY="${LLM_API_KEY:-placeholder}" --dry-run=client -o yaml | kubectl apply -f -
+kubectl apply -k k8s/overlays/kind
+```
+
+**minikube** (same, with the minikube host alias):
+
+```bash
+make cluster && make images
+kubectl apply -f k8s/base/namespace.yaml
+kubectl create secret generic rahbar-secret -n rahbar \
+  --from-literal=LLM_API_KEY="${LLM_API_KEY:-placeholder}" --dry-run=client -o yaml | kubectl apply -f -
+kubectl apply -k k8s/overlays/dev
+```
+
+> On kind, `host.minikube.internal` does not resolve. With the dev overlay every
+> embedding silently falls back to the hash vector and every answer to the
+> "unable to answer" fallback. Use `overlays/kind`. Traces show it: `embed_backend`
+> must be `ollama`, never `fallback-hash`.
+
+Then wait for the pipeline:
+
+```bash
+kubectl rollout status statefulset/chroma -n rahbar --timeout=180s
+kubectl wait --for=condition=complete job/indexer -n rahbar --timeout=600s
+kubectl logs job/indexer -n rahbar
+kubectl rollout status deployment/api -n rahbar --timeout=300s
+kubectl get all,pvc,configmap,cronjob,job -n rahbar          # screenshot F
+```
+
+If the collection was built while Ollama was unreachable, rebuild it once with the
+real embeddings: `kubectl create job --from=cronjob/reindex reindex-full -n rahbar`
+after deleting `/corpus/.index_state.json` through the loader pod (section 2).
+
+## 2. F1/F2: data lake, ingestion Job, unseen documents
+
+```bash
+# Second run on an unchanged corpus: the log must say "embedded exactly 0 chunks"
+kubectl create job --from=cronjob/reindex reindex-unchanged -n rahbar
+kubectl wait --for=condition=complete job/reindex-unchanged -n rahbar --timeout=300s
+kubectl logs job/reindex-unchanged -n rahbar
+
+# Demo: ingest a batch you have not seen
+kubectl apply -f k8s/corpus-loader.yaml
+kubectl wait --for=condition=Ready pod/corpus-loader -n rahbar --timeout=60s
+kubectl cp ./path/to/new_docs/. rahbar/corpus-loader:/corpus/
+kubectl create job --from=cronjob/reindex ingest-demo -n rahbar
+kubectl wait --for=condition=complete job/ingest-demo -n rahbar --timeout=600s
+kubectl logs job/ingest-demo -n rahbar                       # verification + quarantine lines
+kubectl exec -n rahbar corpus-loader -- ls -la /corpus/quarantine /corpus/archive
+
+# Survives restarts: delete the pods, the files are still on corpus-pvc
+kubectl delete pod corpus-loader -n rahbar
+```
+
+## 3. F2: evaluation Job and the ConfigMap gate
+
+```bash
+kubectl delete job eval-suite -n rahbar --ignore-not-found
+kubectl apply -f k8s/eval-job.yaml
+kubectl wait --for=condition=complete job/eval-suite -n rahbar --timeout=600s \
+  || kubectl wait --for=condition=failed job/eval-suite -n rahbar --timeout=10s
+kubectl logs job/eval-suite -n rahbar                        # summary table + gate verdict
+kubectl get job eval-suite -n rahbar                          # Complete = PASS, Failed = gate FAIL
+```
+
+The gate's baseline (`eval/results/baseline_ragops.json`) is baked into the API image
+by `make sync-eval`. If it is missing the Job exits 2 instead of comparing the
+candidate with itself.
+
+Changing a threshold changes the outcome without rebuilding the image:
+
+```bash
+kubectl patch configmap rahbar-config -n rahbar --type merge -p '{"data":{"MIN_RECALL5":"0.95"}}'
+kubectl delete job eval-suite -n rahbar && kubectl apply -f k8s/eval-job.yaml
+kubectl wait --for=condition=failed job/eval-suite -n rahbar --timeout=600s
+kubectl logs job/eval-suite -n rahbar | tail -15             # recall@5 rule now FAILs
+kubectl patch configmap rahbar-config -n rahbar --type merge -p '{"data":{"MIN_RECALL5":"0.70"}}'
+```
+
+Copy the result files out for the repository:
+
+```bash
+kubectl apply -f k8s/corpus-loader.yaml
+kubectl cp rahbar/corpus-loader:/eval-results/. ./eval/results/cluster/
+```
+
+## 4. F3: controlled release and rollback
+
+The candidate differs from the live pipeline by its collection (`rahbar-candidate`,
+built with the C1 indexing change) and, if the change is a query-time setting, by an
+env var in `api-candidate-deployment.yaml`.
+
+```bash
+# 1. Build the candidate collection, then start the candidate API
+kubectl apply -f k8s/base/indexer-candidate-job.yaml
+kubectl wait --for=condition=complete job/indexer-candidate -n rahbar --timeout=600s
 kubectl apply -f k8s/base/api-candidate-deployment.yaml
-```
+kubectl rollout status deployment/api-candidate -n rahbar --timeout=300s
 
-### Step 2: Validate with In-Cluster Eval Job
-Run the evaluation Job against the candidate. If gate thresholds are violated, the Job exits with status `1`, blocking the release.
+# 2. Run the Part B suite Job against it; a gate FAIL stops here and nothing is rolled out
+#    (screenshot: the candidate stopped by the gate, `kubectl rollout history deployment/api`
+#    unchanged)
 
-### Step 3: Zero-Downtime Rolling Update
-If the gate passes, rollout the new image to the live production Deployment:
-```bash
-kubectl set image deployment/api api=rahbar-api:candidate -n rahbar
-kubectl rollout status deployment/api -n rahbar
-```
-`maxUnavailable: 0` ensures existing pods continue serving live traffic until new pods pass `/readyz` probes.
+# 3. Gate passed: release to the live Deployment with a rolling update
+kubectl annotate deployment/api -n rahbar kubernetes.io/change-cause="release rahbar-candidate" --overwrite
+kubectl set env deployment/api -n rahbar CHROMA_COLLECTION=rahbar-candidate
+kubectl rollout status deployment/api -n rahbar --timeout=300s
+kubectl rollout history deployment/api -n rahbar
 
-### Step 4: Instant Rollback on Degradation
-If live performance degrades or unintended drift occurs:
-```bash
+# 4. The release turns out bad: reverse it
 kubectl rollout undo deployment/api -n rahbar
-kubectl rollout status deployment/api -n rahbar
+kubectl rollout status deployment/api -n rahbar --timeout=300s
+
+# 5. A new trace shows the previous collection and embedding version
+kubectl port-forward svc/api -n rahbar 8000:8000 &
+curl -s -X POST localhost:8000/api/ask -H 'Content-Type: application/json' \
+  -d '{"question":"What CGPA puts a student on academic warning?"}'      # note "request_id"
+kubectl logs -n rahbar -l app.kubernetes.io/name=api --tail=-1 | python scripts/trace_lookup.py <request_id> --stdin
+# -> Collection: rahbar ... Embedding: nomic-embed-text [version nomic-embed-text@...] via ollama
 ```
-After rollback, inspect query traces via `scripts/trace_lookup.py` to verify queries are safely routed to the restored collection.
+
+`maxUnavailable: 0` keeps every old pod serving until a new pod passes `/readyz`, and
+`/readyz` refuses a missing or empty collection. A release pointing at a collection
+that was never built therefore never takes traffic: `rollout status` times out and
+`rollout undo` restores the previous ReplicaSet.
+
+## 5. F4: observability on the cluster
+
+```bash
+kubectl logs -n rahbar -l app.kubernetes.io/name=api --tail=-1 | grep '"msg": "trace"'            # one JSON line per query
+kubectl logs -n rahbar -l app.kubernetes.io/name=api --tail=-1 | python scripts/trace_lookup.py <trace_id> --stdin
+kubectl cp rahbar/$(kubectl get pod -n rahbar -l app.kubernetes.io/name=api -o jsonpath='{.items[0].metadata.name}'):/traces/traces.jsonl traces/traces.jsonl
+python scripts/trace_summary.py --file traces/traces.jsonl --window 3600 --output eval/results/trace_summary.json
+kubectl port-forward svc/api -n rahbar 8000:8000 &
+curl -s localhost:8000/metrics | grep -E 'rahbar_(stage_seconds|top1_similarity|injections_flagged|abstentions|cache_hits)'
+```
+
+## 6. F5: measuring resources
+
+Take the numbers while each workload is busy, then copy them into the report and set
+requests near the observed steady state and limits above the observed peak:
+
+```bash
+kubectl top pod -n rahbar --containers                  # during a burst of /api/ask calls
+kubectl top pod -n rahbar --containers | grep -E 'indexer|reindex|eval-suite'   # while the Jobs run
+kubectl describe node | grep -A8 'Allocated resources'
+```

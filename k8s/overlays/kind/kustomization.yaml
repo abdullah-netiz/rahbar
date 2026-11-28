@@ -1,0 +1,22 @@
+# Overlay for a kind cluster (Docker Desktop / WSL2). Same as dev, except that kind
+# nodes reach the host's Ollama at host.docker.internal: host.minikube.internal
+# does not resolve on kind, which silently pushed every embedding onto the hash
+# fallback and every answer onto the "unable to answer" fallback.
+#
+#   kubectl apply -k k8s/overlays/kind
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: rahbar
+
+resources:
+  - ../dev
+
+patches:
+  - target:
+      kind: ConfigMap
+      name: rahbar-config
+    patch: |-
+      - op: replace
+        path: /data/OLLAMA_URL
+        value: "http://host.docker.internal:11434"

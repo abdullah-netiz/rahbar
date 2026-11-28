@@ -122,11 +122,14 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: reindex
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-candidate
       ports:
         - protocol: TCP
           port: 8000
 ---
-# Allow Redis ingress only from API
+# Allow Redis ingress only from the live and candidate API
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -143,6 +146,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: api
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-candidate
       ports:
         - protocol: TCP
           port: 6379
@@ -154,9 +160,13 @@ metadata:
   name: allow-indexer
   namespace: rahbar
 spec:
+  # Covers the indexer Job, the candidate indexer Job and the CronJob's pods
+  # (labelled `reindex`), so the scheduled re-index can reach Chroma too.
   podSelector:
-    matchLabels:
-      app.kubernetes.io/name: indexer
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: ["indexer", "reindex"]
   policyTypes:
     - Egress
   egress:
@@ -175,4 +185,74 @@ spec:
           port: 11434
         - protocol: TCP
           port: 443
-
+---
+# F3: the candidate API needs the same paths as the live API.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-api-candidate
+  namespace: rahbar
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: api-candidate
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: 8000
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: chroma
+      ports:
+        - protocol: TCP
+          port: 8000
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: redis
+      ports:
+        - protocol: TCP
+          port: 6379
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - protocol: TCP
+          port: 11434
+        - protocol: TCP
+          port: 443
+---
+# F2/F3: the evaluation Job may call the live and candidate APIs and Ollama
+# (embedding module checks). It has no route to Chroma: it never writes.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-eval-suite
+  namespace: rahbar
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: eval-suite
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: ["api", "api-candidate"]
+      ports:
+        - protocol: TCP
+          port: 8000
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - protocol: TCP
+          port: 11434

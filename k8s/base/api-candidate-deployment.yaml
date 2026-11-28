@@ -1,3 +1,9 @@
+# F3 candidate: a second Deployment with its own Service (api-candidate-svc) and its
+# own collection (rahbar-candidate, filled by k8s/base/indexer-candidate-job.yaml).
+# It runs the same image as the live API: the C1 change is configuration (chunking,
+# top-k, ...), so it lives in the collection and in the env below, not in the image.
+# Not part of kustomization.yaml: apply it explicitly once the candidate collection
+# exists, otherwise /readyz (non-empty collection) keeps it NotReady.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -29,7 +35,7 @@ spec:
         fsGroup: 10001
       containers:
         - name: api-candidate
-          image: rahbar-api:candidate
+          image: rahbar-api:dev
           imagePullPolicy: IfNotPresent
           securityContext:
             readOnlyRootFilesystem: true
@@ -50,6 +56,9 @@ spec:
           env:
             - name: CHROMA_COLLECTION
               value: "rahbar-candidate"
+            # Add the C1 query-time change here if it is one (e.g. TOP_K), e.g.:
+            # - name: TOP_K
+            #   value: "3"
             - name: LLM_API_KEY
               valueFrom:
                 secretKeyRef:

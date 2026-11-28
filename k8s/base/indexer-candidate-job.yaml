@@ -1,0 +1,70 @@
+# F3: builds the candidate collection `rahbar-candidate` from the same data lake
+# (corpus-pvc) with the candidate's indexing settings. It is the same indexer image
+# and the same verification stage, so the indexer remains the only writer to Chroma.
+#
+#   kubectl apply -f k8s/base/indexer-candidate-job.yaml
+#   kubectl wait --for=condition=complete job/indexer-candidate -n rahbar --timeout=600s
+#
+# --force-reindex rebuilds only the collection named below; the live `rahbar`
+# collection is untouched.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: indexer-candidate
+  namespace: rahbar
+  labels:
+    app.kubernetes.io/name: indexer
+    rahbar.io/track: candidate
+spec:
+  backoffLimit: 3
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: indexer   # same NetworkPolicy as the live indexer
+        rahbar.io/track: candidate
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10002
+        runAsGroup: 10002
+        fsGroup: 10002
+      containers:
+        - name: indexer
+          image: rahbar-indexer:dev
+          imagePullPolicy: IfNotPresent
+          args: ["--force-reindex"]
+          securityContext:
+            readOnlyRootFilesystem: false
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          envFrom:
+            - configMapRef:
+                name: rahbar-config
+          env:
+            - name: CHROMA_COLLECTION
+              value: "rahbar-candidate"
+            # The C1 indexing-time change goes here (chunk size or overlap), e.g.:
+            # - name: CHUNK_SIZE
+            #   value: "200"
+          resources:
+            requests:
+              cpu: 200m
+              memory: 512Mi
+            limits:
+              cpu: 1000m
+              memory: 2Gi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: corpus-data
+              mountPath: /corpus
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: corpus-data
+          persistentVolumeClaim:
+            claimName: corpus-pvc

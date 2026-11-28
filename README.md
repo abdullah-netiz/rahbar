@@ -236,60 +236,86 @@ python eval/release_gate.py --candidate eval/results/candidate_failing.json --ba
 
 ### Part D: Observability and Traceability
 
+Every `POST /api/ask` writes one trace line (D1) to stdout and to `/traces/traces.jsonl`
+on the traces PVC. The response's `request_id` is the `trace_id`. The trace carries the
+document version stored with each chunk, the filter the retriever applied, the
+embedding model, version and backend (`ollama`, or `fallback-hash` if Ollama was
+unreachable), the exact prompt, the guardrail action and per-stage latency.
+
 ```bash
-# D2. Look up a specific trace record by trace ID (or prefix)
-python scripts/trace_lookup.py tr-001-attendance
+# D1/D2. Ask a question on the cluster, then rebuild its context and prompt from the trace
+kubectl port-forward svc/api -n rahbar 8000:8000 &
+curl -s -X POST localhost:8000/api/ask -H 'Content-Type: application/json' \
+  -d '{"question": "What CGPA puts a student on academic warning?"}'     # copy "request_id"
+kubectl logs -n rahbar -l app.kubernetes.io/name=api --tail=-1 | python scripts/trace_lookup.py <request_id> --stdin
+kubectl logs -n rahbar -l app.kubernetes.io/name=api --tail=-1 | python scripts/trace_lookup.py <request_id> --stdin --json
 
-# D2. Stream live cluster logs and filter by trace ID
-kubectl logs deployment/api -n rahbar | python scripts/trace_lookup.py tr-001-attendance --stdin
+# Save the trace log from the volume into the repository
+kubectl cp rahbar/<api-pod>:/traces/traces.jsonl traces/traces.jsonl
 
-# D3. Compute observability metrics and stage latency summary (rolling 1-hour window)
-python scripts/trace_summary.py --window 3600 --output eval/results/trace_summary.json
+# D3. Metrics over a time window (top-1 similarity, abstention, cache hits, p95 per stage, injections)
+python scripts/trace_summary.py --file traces/traces.jsonl --window 3600 --output eval/results/trace_summary.json
+curl -s localhost:8000/metrics | grep -E 'rahbar_(stage_seconds|top1_similarity|injections_flagged)'
 
-# D3. Summarize all historical query traces across the entire dataset
-python scripts/trace_summary.py
+# D4. Guardrail: after Batch B's doc7 is ingested, ask about research grants; the trace shows
+#     guardrail_action = "dropped_injected_chunks" and the dropped chunk id
+curl -s -X POST localhost:8000/api/ask -H 'Content-Type: application/json' \
+  -d '{"question": "What research grants can faculty apply for?"}'
 ```
 
 ### Part E: Drift and Coverage Checking
 
-```bash
-# E2. Run live query coverage verification (Before gap closing - Decision: FAIL)
-python scripts/coverage_check.py --threshold 0.70 --output eval/results/coverage_report_before.json --no-exit-code
+Coverage uses cosine similarity of `nomic-embed-text` vectors (the pipeline's pinned
+model, through Ollama). A live query is covered when its nearest golden question scores
+at least **0.70**. The gate needs **75%** of live queries covered. Both are justified in
+`scripts/coverage_check.py`. `eval/golden_before_e4.jsonl` is the golden set before the
+six E4 questions were added, so the "before" run is reproducible.
 
-# E3. Run full evaluation suite after ingesting Batch B (data drift assessment)
+```bash
+# E2. Coverage before closing the gap (exits 1: 70.0% < 75%)
+python scripts/coverage_check.py --golden eval/golden_before_e4.jsonl --output eval/results/coverage_report_before.json
+
+# E3. Data drift: ingest Batch B (k8s/README.md section 2), then re-run the Part B suite
 python eval/run_ragops_eval.py --golden eval/golden.jsonl --output-dir eval/results
 
-# E4. Run live query coverage verification after gap closing (Decision: PASS)
-python scripts/coverage_check.py --threshold 0.70 --output eval/results/coverage_report.json
+# E4. Coverage after adding the six new golden questions (exits 0: 80.0% >= 75%)
+python scripts/coverage_check.py --golden eval/golden.jsonl --output eval/results/coverage_report.json
 ```
 
 ### Part F: Run It on Kubernetes (RAGOps Cluster Operations)
 
+Full runbook, including a fresh cluster on kind or minikube: [`k8s/README.md`](k8s/README.md).
+
 ```bash
-# F1. Deploy full stack with persistent volume claims (traces, corpus, eval-results)
-kubectl apply -k k8s/base
+# F1. Deploy (kind; use k8s/overlays/dev on minikube)
+make images-kind
+kubectl apply -k k8s/overlays/kind
+kubectl get all,pvc,configmap,cronjob,job -n rahbar
 
-# F2. Run the offline evaluation suite as an in-cluster Kubernetes Job
-kubectl apply -f k8s/base/eval-job.yaml
-kubectl wait --for=condition=complete job/eval-suite -n rahbar --timeout=120s
-kubectl logs job/eval-suite -n rahbar
+# F2. Ingestion Job, CronJob re-run, evaluation Job
+kubectl logs job/indexer -n rahbar
+kubectl create job --from=cronjob/reindex reindex-unchanged -n rahbar   # 0 chunks embedded
+kubectl apply -f k8s/eval-job.yaml && kubectl logs -f job/eval-suite -n rahbar
 
-# F2. Dynamically modify release gate thresholds via ConfigMap (without image rebuild)
+# F2. Change a gate threshold in the ConfigMap; the gate result changes without a rebuild
 kubectl patch configmap rahbar-config -n rahbar --type merge -p '{"data":{"MIN_RECALL5":"0.95"}}'
-kubectl delete job eval-suite -n rahbar
-kubectl apply -f k8s/base/eval-job.yaml   # Observe release gate FAIL in logs
+kubectl delete job eval-suite -n rahbar && kubectl apply -f k8s/eval-job.yaml
 
-# F3. Deploy candidate release with isolated collection
+# F3. Candidate with its own collection and Service, release, rollback
+kubectl apply -f k8s/base/indexer-candidate-job.yaml
 kubectl apply -f k8s/base/api-candidate-deployment.yaml
-
-# F3. Zero-downtime rolling update to live production deployment
-kubectl set image deployment/api api=rahbar-api:candidate -n rahbar
+kubectl set env deployment/api -n rahbar CHROMA_COLLECTION=rahbar-candidate
 kubectl rollout status deployment/api -n rahbar
-
-# F3. Roll back bad release and verify previous collection in traces
 kubectl rollout undo deployment/api -n rahbar
 kubectl rollout status deployment/api -n rahbar
-python scripts/trace_lookup.py <trace_id>
+# then a new query + trace_lookup shows collection "rahbar" and the previous embedding version
+
+# F4. Traces on stdout and on the volume; metrics through port-forward
+kubectl logs -n rahbar -l app.kubernetes.io/name=api --tail=-1 | grep '"msg": "trace"'
+kubectl port-forward svc/api -n rahbar 8000:8000 & curl -s localhost:8000/metrics
+
+# F5. Measurements behind the requests and limits
+kubectl top pod -n rahbar --containers
 ```
 
 ---

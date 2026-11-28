@@ -6,7 +6,7 @@
     "unrelated_pair_count": 15,
     "mean_unrelated_similarity": 0.1038,
     "separation_gap": 0.0987,
-    "latency_per_chunk_ms": 0.52,
+    "latency_per_chunk_ms": 0.66,
     "determinism_max_diff": 0.0,
     "is_deterministic": true,
     "sample_paraphrase_sims": [
@@ -26,7 +26,7 @@
   },
   "component_level": {
     "level": "component_level_retrieval",
-    "golden_question_count": 26,
+    "golden_question_count": 32,
     "baseline_metrics": {
       "recall@3": 0.6429,
       "recall@5": 0.6429,
@@ -48,12 +48,12 @@
   },
   "end_to_end_level": {
     "level": "end_to_end_generation",
-    "total_evaluated": 26,
+    "total_evaluated": 32,
     "mean_faithfulness": 1.0,
     "citation_validity": 1.0,
     "abstention_correctness": 1.0,
-    "latency_p50_ms": 7.89,
-    "latency_p95_ms": 12.31,
+    "latency_p50_ms": 9.6,
+    "latency_p95_ms": 13.45,
     "judge_agreement": {
       "sample_count": 8,
       "agreements": 6,
@@ -126,7 +126,7 @@
       ]
     }
   },
-  "timestamp": "2026-11-28T13:32:16Z",
+  "timestamp": "2026-11-28T13:36:53Z",
   "experiment": {
     "top_k": 1,
     "expected_gate": "FAIL",

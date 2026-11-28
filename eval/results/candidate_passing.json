@@ -26,7 +26,7 @@
   },
   "component_level": {
     "level": "component_level_retrieval",
-    "golden_question_count": 26,
+    "golden_question_count": 32,
     "baseline_metrics": {
       "recall@3": 0.7857,
       "recall@5": 0.7857,
@@ -48,12 +48,12 @@
   },
   "end_to_end_level": {
     "level": "end_to_end_generation",
-    "total_evaluated": 26,
+    "total_evaluated": 32,
     "mean_faithfulness": 1.0,
     "citation_validity": 1.0,
     "abstention_correctness": 1.0,
-    "latency_p50_ms": 8.16,
-    "latency_p95_ms": 12.26,
+    "latency_p50_ms": 10.07,
+    "latency_p95_ms": 13.32,
     "judge_agreement": {
       "sample_count": 8,
       "agreements": 6,
@@ -126,7 +126,7 @@
       ]
     }
   },
-  "timestamp": "2026-11-28T13:32:16Z",
+  "timestamp": "2026-11-28T13:36:53Z",
   "experiment": {
     "top_k": 5,
     "expected_gate": "PASS",

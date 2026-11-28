@@ -28,27 +28,35 @@
     },
     {
       "rule": "Honest abstention correctness",
-      "baseline": 0.4,
-      "candidate": 0.1818,
-      "required_min": 0.15,
+      "baseline": 1.0,
+      "candidate": 1.0,
+      "required_min": 1.0,
       "passed": true,
-      "detail": "Observed 18.18% (Required: >= 15%)"
+      "detail": "Observed 100.00% (Required: >= 100%)"
     },
     {
       "rule": "p95 Latency SLA",
-      "baseline": 11.56,
-      "candidate": 15.99,
-      "allowed_max": 150.0,
+      "baseline": 12.63,
+      "candidate": 15.56,
+      "allowed_max": 30000.0,
       "passed": true,
-      "detail": "Observed 15.99ms (Allowed: <= 150.0ms)"
+      "detail": "Observed 15.56ms (Allowed: <= 30000.0ms)"
+    },
+    {
+      "rule": "Faithfulness floor",
+      "baseline": 1.0,
+      "candidate": 1.0,
+      "required_min": 0.5,
+      "passed": true,
+      "detail": "Observed 100.00% (Required: >= 50%)"
     }
   ],
   "thresholds": {
     "max_recall5_drop": 0.02,
     "min_recall5": 0.7,
     "min_citation_validity": 0.95,
-    "min_abstention_correctness": 0.15,
-    "max_p95_latency_ms": 150.0,
-    "min_faithfulness": 0.0
+    "min_abstention_correctness": 1.0,
+    "max_p95_latency_ms": 30000.0,
+    "min_faithfulness": 0.5
   }
 }

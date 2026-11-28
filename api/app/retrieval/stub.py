@@ -190,12 +190,18 @@ class StubRetriever:
             "mess",
             "transport bus",
             "bus route",
+            "shuttle bus",
             "accommodation",
             "swimming pool",
             "gymnasium",
             "foreign exchange",
             "flight allowance",
             "day-care",
+            "cafeteria",
+            "meal plan",
+            "parking sticker",
+            "vehicle parking",
+            "health insurance",
         )
         if any(re.search(rf"\b{re.escape(w)}\b", q_lower) for w in absent_topics):
             return []

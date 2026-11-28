@@ -75,6 +75,11 @@ def load_thresholds(path: str | Path | None = None) -> dict[str, Any]:
             thresholds["max_p95_latency_ms"] = float(os.environ["MAX_P95_LATENCY_MS"])
         except ValueError:
             pass
+    if "MIN_FAITHFULNESS" in os.environ:
+        try:
+            thresholds["min_faithfulness"] = float(os.environ["MIN_FAITHFULNESS"])
+        except ValueError:
+            pass
 
     return thresholds
 
@@ -159,6 +164,19 @@ def evaluate_gate(
         "allowed_max": max_p95,
         "passed": passed_p95,
         "detail": f"Observed {c_p95:.2f}ms (Allowed: <= {max_p95:.1f}ms)",
+    })
+
+    # Rule 5: Faithfulness floor
+    c_faith = c_e2e.get("mean_faithfulness", 0.0)
+    min_faith = thresholds.get("min_faithfulness", 0.50)
+    passed_faith = c_faith >= min_faith
+    checks.append({
+        "rule": "Faithfulness floor",
+        "baseline": b_e2e.get("mean_faithfulness", 0.0),
+        "candidate": c_faith,
+        "required_min": min_faith,
+        "passed": passed_faith,
+        "detail": f"Observed {c_faith:.2%} (Required: >= {min_faith:.0%})",
     })
 
     all_passed = all(c["passed"] for c in checks)

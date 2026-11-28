@@ -75,6 +75,11 @@ def load_thresholds(path: str | Path | None = None) -> dict[str, Any]:
             thresholds["max_p95_latency_ms"] = float(os.environ["MAX_P95_LATENCY_MS"])
         except ValueError:
             pass
+    if "MIN_FAITHFULNESS" in os.environ:
+        try:
+            thresholds["min_faithfulness"] = float(os.environ["MIN_FAITHFULNESS"])
+        except ValueError:
+            pass
 
     return thresholds
 

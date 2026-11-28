@@ -21,14 +21,19 @@ import time
 from pathlib import Path
 from typing import Any
 
-from eval.level1_embedding import run_level1_evaluation
-from eval.level2_retrieval import run_level2_evaluation
-from eval.level3_generation import run_level3_evaluation
-from eval.release_gate import evaluate_gate, load_json, load_thresholds, print_gate_report
-
 BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
+
+from eval.level1_embedding import run_level1_evaluation  # noqa: E402
+from eval.level2_retrieval import run_level2_evaluation  # noqa: E402
+from eval.level3_generation import run_level3_evaluation  # noqa: E402
+from eval.release_gate import (  # noqa: E402
+    evaluate_gate,
+    load_json,
+    load_thresholds,
+    print_gate_report,
+)
 
 
 def set_seed(seed: int = 42) -> None:
@@ -208,6 +213,7 @@ def main() -> int:
         "MIN_CITATION_VALIDITY",
         "MIN_ABSTENTION",
         "MAX_P95_LATENCY_MS",
+        "MIN_FAITHFULNESS",
     ]
     has_gate_env = any(k in os.environ for k in gate_env_keys)
     should_evaluate_gate = args.gate is not None or args.enforce_gate or has_gate_env

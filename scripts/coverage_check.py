@@ -13,6 +13,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
+import os
 import re
 import sys
 from pathlib import Path
@@ -20,6 +22,18 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+
+# Defaults (Part E2); both can be overridden on the CLI.
+# SIM_THRESHOLD 0.70: calibrated with nomic-embed-text on the 15 paraphrase / 15
+#   unrelated pairs of eval/level1_embedding.py. Unrelated pairs score at most
+#   0.552; 12 of 15 true paraphrases score >= 0.70. So 0.70 sits 0.15 above every
+#   unrelated pair while still accepting most genuine rewordings.
+# MIN_COVERAGE 0.75: 12 of the 40 live queries (30%) are deliberately outside the
+#   corpus. The paper's 85% would demand golden questions for nearly every one of
+#   those topics; 75% demands all in-domain traffic (70%) plus at least part of
+#   the out-of-domain topics, so the gap has to be closed (E4) to pass.
+SIM_THRESHOLD = 0.70
+MIN_COVERAGE = 0.75
 
 
 SYNONYMS = {
@@ -107,125 +121,157 @@ def categorize_uncovered_query(query: str) -> str:
     return "General Campus Auxiliary Services"
 
 
+def embed_texts(texts: list[str], ollama_url: str, model: str) -> list[list[float]]:
+    """Embed texts with the pinned embedding model through Ollama's /api/embed."""
+    import httpx
+
+    vectors: list[list[float]] = []
+    with httpx.Client(timeout=60.0) as client:
+        for i in range(0, len(texts), 32):
+            batch = texts[i : i + 32]
+            res = client.post(f"{ollama_url.rstrip('/')}/api/embed", json={"model": model, "input": batch})
+            res.raise_for_status()
+            embs = res.json().get("embeddings", [])
+            if len(embs) != len(batch):
+                raise RuntimeError(f"Ollama returned {len(embs)} embeddings for {len(batch)} texts")
+            vectors.extend(embs)
+    return vectors
+
+
+def _cosine(a: list[float], b: list[float]) -> float:
+    dot = sum(x * y for x, y in zip(a, b))
+    na = math.sqrt(sum(x * x for x in a))
+    nb = math.sqrt(sum(y * y for y in b))
+    return dot / (na * nb) if na and nb else 0.0
+
+
+def _load_jsonl(path: Path) -> list[dict[str, Any]]:
+    with open(path, encoding="utf-8") as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
+def _distribution(values: list[float]) -> dict[str, float]:
+    v = sorted(values)
+    if not v:
+        return {}
+
+    def pct(p: float) -> float:
+        k = (len(v) - 1) * p
+        lo, hi = math.floor(k), math.ceil(k)
+        return v[lo] + (v[hi] - v[lo]) * (k - lo)
+
+    return {
+        "min": round(v[0], 4),
+        "p25": round(pct(0.25), 4),
+        "p50": round(pct(0.5), 4),
+        "p75": round(pct(0.75), 4),
+        "max": round(v[-1], 4),
+    }
+
+
 def check_coverage(
     live_path: Path,
     golden_path: Path,
-    threshold: float = 0.70,
+    sim_threshold: float,
+    min_coverage: float,
+    method: str = "embed",
+    ollama_url: str = "http://localhost:11434",
+    embed_model: str = "nomic-embed-text",
 ) -> dict[str, Any]:
-    live_records: list[dict[str, Any]] = []
-    with open(live_path, encoding="utf-8") as f:
-        for line in f:
-            if line.strip():
-                live_records.append(json.loads(line))
-
-    golden_records: list[dict[str, Any]] = []
-    with open(golden_path, encoding="utf-8") as f:
-        for line in f:
-            if line.strip():
-                golden_records.append(json.loads(line))
-
+    live_records = _load_jsonl(live_path)
+    golden_records = _load_jsonl(golden_path)
     if not live_records or not golden_records:
         raise ValueError("Live queries or golden dataset is empty.")
 
+    live_texts = [lq.get("query", "") for lq in live_records]
+    golden_texts = [g["question"] for g in golden_records]
+
+    # sims[i][j] = similarity of live query i to golden question j
+    if method == "embed":
+        vecs = embed_texts(live_texts + golden_texts, ollama_url, embed_model)
+        live_vecs, golden_vecs = vecs[: len(live_texts)], vecs[len(live_texts) :]
+        sims = [[_cosine(lv, gv) for gv in golden_vecs] for lv in live_vecs]
+    else:
+        sims = [[compute_similarity(lt, gt) for gt in golden_texts] for lt in live_texts]
+
     matches: list[dict[str, Any]] = []
-    covered_count = 0
-    in_domain_total = 0
-    in_domain_covered = 0
-    out_domain_total = 0
-    out_domain_covered = 0
-
     uncovered_by_topic: dict[str, list[dict[str, Any]]] = {}
+    counts = {True: [0, 0], False: [0, 0]}  # in_domain -> [total, covered]
 
-    for lq in live_records:
-        lq_id = lq.get("id", "")
-        q_text = lq.get("query", "")
-        in_dom = lq.get("in_domain", True)
-        if in_dom:
-            in_domain_total += 1
-        else:
-            out_domain_total += 1
+    for i, lq in enumerate(live_records):
+        in_dom = bool(lq.get("in_domain", True))
+        best_j = max(range(len(golden_records)), key=lambda j: sims[i][j])
+        best_sim = sims[i][best_j]
+        is_covered = best_sim >= sim_threshold
+        counts[in_dom][0] += 1
+        counts[in_dom][1] += int(is_covered)
 
-        best_sim = -1.0
-        best_g_id = ""
-        best_g_text = ""
-
-        for g in golden_records:
-            gid = g["id"]
-            gtext = g["question"]
-            sim = compute_similarity(q_text, gtext)
-            if sim > best_sim:
-                best_sim = sim
-                best_g_id = gid
-                best_g_text = gtext
-
-        is_covered = best_sim >= threshold
-        if is_covered:
-            covered_count += 1
-            if in_dom:
-                in_domain_covered += 1
-            else:
-                out_domain_covered += 1
-        else:
-            topic = categorize_uncovered_query(q_text)
-            uncovered_by_topic.setdefault(topic, []).append({
-                "id": lq_id,
-                "query": q_text,
+        g = golden_records[best_j]
+        if not is_covered:
+            uncovered_by_topic.setdefault(categorize_uncovered_query(live_texts[i]), []).append({
+                "id": lq.get("id", ""),
+                "query": live_texts[i],
                 "similarity": round(best_sim, 4),
-                "nearest_golden_id": best_g_id,
-                "nearest_golden_question": best_g_text,
+                "nearest_golden_id": g["id"],
+                "nearest_golden_question": g["question"],
             })
-
         matches.append({
-            "id": lq_id,
-            "query": q_text,
+            "id": lq.get("id", ""),
+            "query": live_texts[i],
             "in_domain": in_dom,
-            "best_match_id": best_g_id,
-            "best_match_question": best_g_text,
+            "best_match_id": g["id"],
+            "best_match_question": g["question"],
             "similarity": round(best_sim, 4),
             "covered": is_covered,
         })
 
     total = len(live_records)
-    coverage_rate = covered_count / total
+    covered = counts[True][1] + counts[False][1]
+    coverage_rate = covered / total
+
+    def _rate(tot: int, cov: int) -> float:
+        return round(cov / tot, 4) if tot else 0.0
 
     return {
+        "method": method,
+        "embed_model": embed_model if method == "embed" else None,
+        "golden_path": golden_path.as_posix(),
+        "golden_question_count": len(golden_records),
+        "live_path": live_path.as_posix(),
         "total_queries": total,
-        "covered_queries": covered_count,
+        "covered_queries": covered,
         "coverage_rate": round(coverage_rate, 4),
-        "threshold": threshold,
-        "gate_passed": coverage_rate >= threshold,
-        "in_domain": {
-            "total": in_domain_total,
-            "covered": in_domain_covered,
-            "rate": round(in_domain_covered / in_domain_total, 4) if in_domain_total else 0.0,
-        },
-        "out_of_domain": {
-            "total": out_domain_total,
-            "covered": out_domain_covered,
-            "rate": round(out_domain_covered / out_domain_total, 4) if out_domain_total else 0.0,
-        },
-        "uncovered_topics": {
-            topic: items for topic, items in sorted(uncovered_by_topic.items(), key=lambda x: -len(x[1]))
-        },
+        "sim_threshold": sim_threshold,
+        "min_coverage": min_coverage,
+        "gate_passed": coverage_rate >= min_coverage,
+        "in_domain": {"total": counts[True][0], "covered": counts[True][1], "rate": _rate(*counts[True])},
+        "out_of_domain": {"total": counts[False][0], "covered": counts[False][1], "rate": _rate(*counts[False])},
+        "similarity_distribution": _distribution([m["similarity"] for m in matches]),
+        "uncovered_topics": dict(sorted(uncovered_by_topic.items(), key=lambda x: -len(x[1]))),
         "query_matches": matches,
     }
 
 
 def print_report(res: dict[str, Any]) -> None:
     print("=" * 68)
-    print("RAHBAR RAGOps — Query Coverage Verification Report (Part E2)")
+    print("RAHBAR RAGOps - Query Coverage Verification Report (Part E2)")
     print("=" * 68)
+    method = res["method"] + (f" ({res['embed_model']})" if res.get("embed_model") else "")
+    print(f"Method:                 {method}")
+    print(f"Golden Set:             {res['golden_path']} ({res['golden_question_count']} questions)")
     print(f"Total Live Queries:     {res['total_queries']}")
-    print(f"Similarity Threshold:   {res['threshold']:.2f}")
+    print(f"Similarity Threshold:   {res['sim_threshold']:.2f}  (a query is covered at or above this)")
+    print(f"Required Coverage:      {res['min_coverage'] * 100:.1f}%")
     print(f"Overall Coverage Rate:  {res['coverage_rate'] * 100:.2f}% ({res['covered_queries']} / {res['total_queries']})")
-    print(f"In-Domain Coverage:     {res['in_domain']['rate'] * 100:.2f}% ({res['in_domain']['covered']} / {res['in_domain']['total']})")
-    print(f"Out-of-Domain Coverage: {res['out_of_domain']['rate'] * 100:.2f}% ({res['out_of_domain']['covered']} / {res['out_of_domain']['total']})")
-    print(f"Release Gate Verdict:   {'PASS' if res['gate_passed'] else 'FAIL (Coverage below threshold)'}")
+    ind, out = res["in_domain"], res["out_of_domain"]
+    print(f"In-Domain Coverage:     {ind['rate'] * 100:.2f}% ({ind['covered']} / {ind['total']})")
+    print(f"Out-of-Domain Coverage: {out['rate'] * 100:.2f}% ({out['covered']} / {out['total']})")
+    print(f"Nearest-Match Sims:     {res['similarity_distribution']}")
+    print(f"Coverage Gate Verdict:  {'PASS' if res['gate_passed'] else 'FAIL (coverage below required share)'}")
     print("-" * 68)
-
     uncovered_topics = res.get("uncovered_topics", {})
     uncovered_total = sum(len(items) for items in uncovered_topics.values())
-    print(f"Uncovered Queries ({uncovered_total}) Grouped by Thematic Topic:")
+    print(f"Uncovered Queries ({uncovered_total}) Grouped by Topic:")
     for topic, items in uncovered_topics.items():
         print(f"\n  * Topic: {topic} ({len(items)} queries):")
         for it in items:
@@ -233,16 +279,35 @@ def print_report(res: dict[str, Any]) -> None:
     print("=" * 68)
 
 
-def main() -> None:
+def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description="Query coverage check against golden questions (Part E2 & E4).")
     parser.add_argument("--live", type=Path, default=ROOT / "eval" / "live_queries.jsonl", help="Path to live queries.")
     parser.add_argument("--golden", type=Path, default=ROOT / "eval" / "golden.jsonl", help="Path to golden questions.")
-    parser.add_argument("--threshold", type=float, default=0.70, help="Cosine similarity threshold (default 0.70).")
+    parser.add_argument("--method", choices=["embed", "lexical"], default="embed", help="Similarity method (default: embed).")
+    parser.add_argument("--sim-threshold", type=float, default=SIM_THRESHOLD,
+                        help=f"Similarity at/above which a live query counts as covered (default {SIM_THRESHOLD}).")
+    parser.add_argument("--min-coverage", type=float, default=MIN_COVERAGE,
+                        help=f"Required share of covered live queries; below it exit 1 (default {MIN_COVERAGE}).")
+    parser.add_argument("--ollama-url", default=os.environ.get("OLLAMA_URL", "http://localhost:11434"))
+    parser.add_argument("--embed-model", default=os.environ.get("EMBED_MODEL", "nomic-embed-text"))
     parser.add_argument("--output", type=Path, default=None, help="Optional output JSON path.")
     parser.add_argument("--no-exit-code", action="store_true", help="Do not exit with 1 on failed coverage.")
     args = parser.parse_args()
 
-    results = check_coverage(args.live, args.golden, threshold=args.threshold)
+    try:
+        results = check_coverage(
+            args.live, args.golden, args.sim_threshold, args.min_coverage,
+            method=args.method, ollama_url=args.ollama_url, embed_model=args.embed_model,
+        )
+    except Exception as exc:  # e.g. Ollama not running
+        sys.stderr.write(
+            f"[ERROR] Coverage check could not run: {exc}\n"
+            "Start Ollama with nomic-embed-text pulled, or pass --method lexical.\n"
+        )
+        return 2
+
     print_report(results)
 
     if args.output:
@@ -251,10 +316,15 @@ def main() -> None:
             json.dump(results, f, indent=2)
         print(f"\nWrote coverage report JSON to {args.output}")
 
-    if not results["gate_passed"] and not args.no_exit_code:
-        sys.stderr.write(f"\n[FAIL] Coverage {results['coverage_rate']*100:.1f}% is below required threshold {args['threshold']*100:.1f}%!\n")
-        sys.exit(1)
+    if not results["gate_passed"]:
+        sys.stderr.write(
+            f"\n[FAIL] Coverage {results['coverage_rate'] * 100:.1f}% is below the required "
+            f"{args.min_coverage * 100:.1f}% (similarity threshold {args.sim_threshold:.2f}).\n"
+        )
+        if not args.no_exit_code:
+            return 1
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

@@ -54,6 +54,7 @@ class RetrievedRef(BaseModel):
     section: str
     page: int | None = None
     score: float
+    text: str = ""
 
 
 class AskResponse(BaseModel):

@@ -181,8 +181,22 @@ class StubRetriever:
     def retrieve(self, question: str, k: int) -> list[Passage]:
         q_lower = question.lower()
 
-        # Deliberately absent topics (hostel, accommodation, mess, bus transport) -> trigger honest abstention
-        absent_topics = ("hostel", "hostels", "dorm", "dormitory", "mess", "transport bus", "bus route", "accommodation")
+        # Deliberately absent topics (hostel, accommodation, mess, bus transport, campus facilities not in docs) -> trigger honest abstention
+        absent_topics = (
+            "hostel",
+            "hostels",
+            "dorm",
+            "dormitory",
+            "mess",
+            "transport bus",
+            "bus route",
+            "accommodation",
+            "swimming pool",
+            "gymnasium",
+            "foreign exchange",
+            "flight allowance",
+            "day-care",
+        )
         if any(re.search(rf"\b{re.escape(w)}\b", q_lower) for w in absent_topics):
             return []
 

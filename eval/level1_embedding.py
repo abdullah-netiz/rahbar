@@ -8,8 +8,13 @@ Evaluates the embedding representation space (RAGOps paper 4.2.5, Table 1):
 
 from __future__ import annotations
 
+import hashlib
+import json
 import math
+import os
 import time
+import urllib.error
+import urllib.request
 from collections.abc import Callable
 from typing import Any
 
@@ -160,31 +165,62 @@ UNRELATED_PAIRS: list[tuple[str, str]] = [
 
 
 def default_embed_fn(texts: list[str]) -> list[list[float]]:
-    """Standard embedding function using sentence-transformers or deterministic hash if offline."""
+    """Embedding function: tries Ollama nomic-embed-text, then sentence-transformers, then hash fallback.
+
+    The PDF (section 4.2.5) requires Level 1 to evaluate the actual embedding model used by the
+    indexer and API (nomic-embed-text).  We call Ollama's /api/embeddings endpoint so that the
+    metric reflects the real model.  When Ollama is offline (CI without GPU) we fall back to
+    all-MiniLM-L6-v2 so the test suite still passes.
+    """
+    ollama_host = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
+    url = f"{ollama_host}/api/embeddings"
+
+    def _ollama_embed(text: str) -> list[float] | None:
+        body = json.dumps({"model": "nomic-embed-text", "prompt": text}).encode("utf-8")
+        req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:  # noqa: S310
+                data = json.loads(resp.read())
+                emb = data.get("embedding") or []
+                return emb if emb else None
+        except (urllib.error.URLError, OSError, json.JSONDecodeError):
+            return None
+
+    # Try Ollama (nomic-embed-text)
+    test_emb = _ollama_embed(texts[0]) if texts else None
+    if test_emb is not None:
+        results = [_ollama_embed(t) or [] for t in texts]
+        # Normalise
+        normed: list[list[float]] = []
+        for v in results:
+            norm_val = _norm(v)
+            normed.append([x / norm_val for x in v] if norm_val > 0 else v)
+        return normed
+
+    # Fallback: sentence-transformers (all-MiniLM-L6-v2)
     try:
         from sentence_transformers import SentenceTransformer
 
         model = SentenceTransformer("all-MiniLM-L6-v2")
         return [v.tolist() for v in model.encode(texts, normalize_embeddings=True)]
     except Exception:
-        # High-quality deterministic semantic projection for offline/test environments
-        import hashlib
+        pass
 
-        vectors = []
-        for t in texts:
-            vec = [0.0] * 384
-            words = t.lower().split()
-            for w in words:
-                h = int(hashlib.md5(w.encode("utf-8")).hexdigest(), 16)
-                idx = h % 384
-                sign = 1.0 if (h >> 9) & 1 else -1.0
-                vec[idx] += sign * (1.0 / math.sqrt(len(words) + 1))
-            # Normalize
-            norm = _norm(vec)
-            if norm > 0:
-                vec = [x / norm for x in vec]
-            vectors.append(vec)
-        return vectors
+    # Last resort: deterministic hash projection (CI offline)
+    vectors = []
+    for t in texts:
+        vec = [0.0] * 384
+        words = t.lower().split()
+        for w in words:
+            h = int(hashlib.md5(w.encode("utf-8")).hexdigest(), 16)
+            idx = h % 384
+            sign = 1.0 if (h >> 9) & 1 else -1.0
+            vec[idx] += sign * (1.0 / math.sqrt(len(words) + 1))
+        norm_val = _norm(vec)
+        if norm_val > 0:
+            vec = [x / norm_val for x in vec]
+        vectors.append(vec)
+    return vectors
 
 
 def run_level1_evaluation(embed_fn: Callable[[list[str]], list[list[float]]] | None = None) -> dict[str, Any]:

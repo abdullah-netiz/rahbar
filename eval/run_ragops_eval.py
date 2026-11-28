@@ -40,11 +40,11 @@ def set_seed(seed: int = 42) -> None:
         pass
 
 
-def execute_full_suite(golden_path: str = "eval/golden.jsonl") -> dict[str, Any]:
+def execute_full_suite(golden_path: str = "eval/golden.jsonl", api_url: str | None = None) -> dict[str, Any]:
     """Execute all three evaluation levels in a single pass."""
     l1 = run_level1_evaluation()
-    l2 = run_level2_evaluation(golden_path=golden_path)
-    l3 = run_level3_evaluation(golden_path=golden_path)
+    l2 = run_level2_evaluation(golden_path=golden_path, api_url=api_url)
+    l3 = run_level3_evaluation(golden_path=golden_path, api_url=api_url)
 
     return {
         "module_level": l1,
@@ -160,6 +160,11 @@ def main() -> int:
         action="store_true",
         help="Enforce release gate checks (exit non-zero on failure)",
     )
+    parser.add_argument(
+        "--api-url",
+        default=None,
+        help="Live API base URL (e.g. http://localhost:8000); uses stubs if omitted",
+    )
     args = parser.parse_args()
 
     out_dir = Path(args.output_dir)
@@ -169,11 +174,11 @@ def main() -> int:
 
     # Run 1: Fixed seed 42
     set_seed(42)
-    run1 = execute_full_suite(golden_path=args.golden)
+    run1 = execute_full_suite(golden_path=args.golden, api_url=args.api_url)
 
     # Run 2: Fixed seed 42 (stochasticity verification)
     set_seed(42)
-    run2 = execute_full_suite(golden_path=args.golden)
+    run2 = execute_full_suite(golden_path=args.golden, api_url=args.api_url)
 
     stochasticity_analysis = compare_stochasticity(run1, run2)
 

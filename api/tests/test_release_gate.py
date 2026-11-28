@@ -20,6 +20,7 @@ def test_release_gate_permits_healthy_candidate() -> None:
             "citation_validity": 0.98,
             "abstention_correctness": 1.0,
             "latency_p95_ms": 25.0,
+            "mean_faithfulness": 0.85,
         },
     }
     candidate = {
@@ -28,6 +29,7 @@ def test_release_gate_permits_healthy_candidate() -> None:
             "citation_validity": 0.99,
             "abstention_correctness": 1.0,
             "latency_p95_ms": 22.0,
+            "mean_faithfulness": 0.80,
         },
     }
     thresholds = {
@@ -35,6 +37,7 @@ def test_release_gate_permits_healthy_candidate() -> None:
         "min_citation_validity": 0.95,
         "min_abstention_correctness": 1.0,
         "max_p95_latency_ms": 100.0,
+        "min_faithfulness": 0.50,
     }
 
     passed, checks = evaluate_gate(candidate, baseline, thresholds)
@@ -49,6 +52,7 @@ def test_release_gate_blocks_candidate_with_degraded_recall() -> None:
             "citation_validity": 0.98,
             "abstention_correctness": 1.0,
             "latency_p95_ms": 25.0,
+            "mean_faithfulness": 0.85,
         },
     }
     # Severe drop of 0.15 (threshold allows <= 0.02)
@@ -58,6 +62,7 @@ def test_release_gate_blocks_candidate_with_degraded_recall() -> None:
             "citation_validity": 0.98,
             "abstention_correctness": 1.0,
             "latency_p95_ms": 25.0,
+            "mean_faithfulness": 0.85,
         },
     }
     thresholds = {
@@ -65,6 +70,7 @@ def test_release_gate_blocks_candidate_with_degraded_recall() -> None:
         "min_citation_validity": 0.95,
         "min_abstention_correctness": 1.0,
         "max_p95_latency_ms": 100.0,
+        "min_faithfulness": 0.50,
     }
 
     passed, checks = evaluate_gate(candidate, baseline, thresholds)
@@ -80,6 +86,7 @@ def test_release_gate_blocks_candidate_violating_latency_sla() -> None:
             "citation_validity": 0.98,
             "abstention_correctness": 1.0,
             "latency_p95_ms": 25.0,
+            "mean_faithfulness": 0.85,
         },
     }
     candidate = {
@@ -88,6 +95,7 @@ def test_release_gate_blocks_candidate_violating_latency_sla() -> None:
             "citation_validity": 0.98,
             "abstention_correctness": 1.0,
             "latency_p95_ms": 250.0,  # Violates 100ms threshold
+            "mean_faithfulness": 0.85,
         },
     }
     thresholds = {
@@ -95,8 +103,41 @@ def test_release_gate_blocks_candidate_violating_latency_sla() -> None:
         "min_citation_validity": 0.95,
         "min_abstention_correctness": 1.0,
         "max_p95_latency_ms": 100.0,
+        "min_faithfulness": 0.50,
     }
 
     passed, checks = evaluate_gate(candidate, baseline, thresholds)
     assert passed is False
     assert any("Latency" in c["rule"] and not c["passed"] for c in checks)
+
+
+def test_release_gate_blocks_unfaithful_candidate() -> None:
+    baseline = {
+        "component_level": {"baseline_metrics": {"recall@5": 0.80}},
+        "end_to_end_level": {
+            "citation_validity": 0.98,
+            "abstention_correctness": 1.0,
+            "latency_p95_ms": 25.0,
+            "mean_faithfulness": 0.85,
+        },
+    }
+    candidate = {
+        "component_level": {"baseline_metrics": {"recall@5": 0.80}},
+        "end_to_end_level": {
+            "citation_validity": 0.98,
+            "abstention_correctness": 1.0,
+            "latency_p95_ms": 25.0,
+            "mean_faithfulness": 0.20,  # Below 0.50 floor
+        },
+    }
+    thresholds = {
+        "max_recall5_drop": 0.02,
+        "min_citation_validity": 0.95,
+        "min_abstention_correctness": 1.0,
+        "max_p95_latency_ms": 100.0,
+        "min_faithfulness": 0.50,
+    }
+
+    passed, checks = evaluate_gate(candidate, baseline, thresholds)
+    assert passed is False
+    assert any("Faithfulness" in c["rule"] and not c["passed"] for c in checks)

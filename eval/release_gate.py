@@ -161,6 +161,19 @@ def evaluate_gate(
         "detail": f"Observed {c_p95:.2f}ms (Allowed: <= {max_p95:.1f}ms)",
     })
 
+    # Rule 5: Faithfulness floor
+    c_faith = c_e2e.get("mean_faithfulness", 0.0)
+    min_faith = thresholds.get("min_faithfulness", 0.50)
+    passed_faith = c_faith >= min_faith
+    checks.append({
+        "rule": "Faithfulness floor",
+        "baseline": b_e2e.get("mean_faithfulness", 0.0),
+        "candidate": c_faith,
+        "required_min": min_faith,
+        "passed": passed_faith,
+        "detail": f"Observed {c_faith:.2%} (Required: >= {min_faith:.0%})",
+    })
+
     all_passed = all(c["passed"] for c in checks)
     return all_passed, checks
 

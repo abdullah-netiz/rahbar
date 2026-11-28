@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RAHBAR RAGOps Report</title>
+<style>
+  @page { size: A4; margin: 14mm 13mm 14mm 13mm; }
+  :root { --ink:#1a1a1a; --muted:#555; --rule:#c8c8c8; --head:#f1f1f1; --ok:#1d6b35; --bad:#a3261e; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 9.1pt; line-height: 1.32; color: var(--ink); background:#fff; margin:0; }
+  h1 { font-size: 16pt; margin: 0 0 2mm; }
+  h2 { font-size: 11.5pt; margin: 4.2mm 0 1.6mm; border-bottom: 1.2px solid var(--ink); padding-bottom: .6mm; }
+  h3 { font-size: 9.8pt; margin: 2.8mm 0 1.1mm; }
+  p { margin: 1mm 0 1.6mm; }
+  table { border-collapse: collapse; width: 100%; margin: 1mm 0 2.2mm; font-size: 8.3pt; page-break-inside: avoid; }
+  th, td { border: 1px solid var(--rule); padding: 1mm 1.4mm; vertical-align: top; text-align: left; }
+  th { background: var(--head); font-weight: 600; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  code, .mono { font-family: Consolas, "Courier New", monospace; font-size: 7.9pt; }
+  .ok { color: var(--ok); font-weight: 600; } .bad { color: var(--bad); font-weight: 600; }
+  .meta td { border: none; padding: .5mm 2mm .5mm 0; font-size: 9pt; }
+  .small { font-size: 7.9pt; color: var(--muted); }
+  .two { display: flex; gap: 4mm; } .two > div { flex: 1; min-width: 0; }
+  ul { margin: .6mm 0 1.6mm 4.5mm; padding: 0; } li { margin: .3mm 0; }
+  .pb { page-break-before: always; }
+  h2, h3 { break-after: avoid; page-break-after: avoid; }
+  pre { font-family: Consolas, monospace; font-size: 7.3pt; background: #f6f6f6; border: 1px solid var(--rule); padding: 1.4mm; white-space: pre-wrap; margin: 1mm 0 2mm; }
+</style>
+</head>
+<body>
+
+<h1>Assignment 03: RAGOps for RAHBAR</h1>
+<table class="meta">
+  <tr><td><b>Course</b></td><td>Software Construction and Development (CS4032), Fall 26</td></tr>
+  <tr><td><b>Member 1</b></td><td>Abdullah Netiz, roll no. 24I-3164</td></tr>
+  <tr><td><b>Member 2</b></td><td>Muhammad Anas, roll no. 24I-3088</td></tr>
+  <tr><td><b>Repository</b></td><td>https://github.com/abdullah-netiz/rahbar (branch <code>dev</code>)</td></tr>
+  <tr><td><b>Cluster</b></td><td>kind v1.37 single node (Docker Desktop, WSL2, 8 GB). Ollama on the host, CPU only:
+    <code>llama3.2:3b</code> (generation) and <code>nomic-embed-text@0a109f422b47</code> (embedding).</td></tr>
+</table>
+<p class="small">Every number below comes from a run of this pipeline on that cluster on 28 Nov 2026. The result files are committed under
+<code>eval/results/live/</code>, the trace log under <code>traces/</code>, and command output under <code>docs/evidence/a3/</code>.
+Earlier stub-mode result files in <code>eval/results/</code> are kept for history only and are not used here.</p>
+
+<h2>1. Figure 3 stages mapped to RAHBAR</h2>
+<table>
+  <tr><th>Stage</th><th>What the pipeline does</th><th>File / object</th><th>What is missing</th></tr>
+  <tr><td>Ingest</td><td>Discovers .md/.pdf/.html in the data lake on <code>corpus-pvc</code>; extracts and cleans page text.</td><td><code>indexer/pipeline/run.py, extract.py, clean.py</code>; Job <code>indexer</code>, CronJob <code>reindex</code></td><td>No pull from the university website; documents are copied onto the PVC (<code>k8s/corpus-loader.yaml</code>).</td></tr>
+  <tr><td>Verify</td><td>Quality, completeness, recency and uniqueness per document, with a reason; failures moved to <code>quarantine/</code>; one report per run.</td><td><code>indexer/pipeline/verify.py</code>, <code>/corpus/verification_report.json</code></td><td>No semantic check for injected instructions; recency confuses a partial newer document with a full replacement (section 3A).</td></tr>
+  <tr><td>Update data lake</td><td>Superseded versions copied to <code>archive/</code>; content hashes kept in <code>.index_state.json</code>; rollback restores from the archive.</td><td><code>run.py</code> (archive, <code>--rollback</code>), <code>corpus-pvc</code></td><td>One state file for all collections, so building the candidate collection overwrites the live state.</td></tr>
+  <tr><td>Update retrieval sources</td><td>Incremental upsert: unchanged documents embed 0 chunks, changed ones replace only their own chunks, deleted ones are removed; per-document chunk counts and orphan counts logged.</td><td><code>indexer/pipeline/store.py</code></td><td>The semantic cache is flushed by the indexer only when Redis is reachable; it is not keyed by collection.</td></tr>
+  <tr><td>Offline testing</td><td>Three levels (embedding, retrieval, end to end) plus a noise test and a stochasticity re-run; release gate.</td><td><code>eval/run_ragops_eval.py, level1-3_*.py, release_gate.py</code>; Jobs <code>eval-suite</code>, <code>eval-suite-candidate</code></td><td>Faithfulness is a term-overlap judge, not an LLM judge.</td></tr>
+  <tr><td>Live testing</td><td>One trace line per query to stdout and <code>/traces</code>; trace tool; windowed metrics; Prometheus <code>/metrics</code>.</td><td><code>api/app/services/answer.py</code>, <code>scripts/trace_lookup.py, trace_summary.py</code></td><td>No alerting on the metrics; no user feedback signal.</td></tr>
+  <tr><td>Check coverage</td><td>Nearest golden question per live query by nomic-embed-text cosine; uncovered queries grouped by topic; non-zero exit below the threshold.</td><td><code>scripts/coverage_check.py</code>, <code>eval/live_queries.jsonl</code></td><td>The live log is synthetic (40 queries we wrote), not real traffic.</td></tr>
+</table>
+
+<h2>2. The five qualities (paper Table 2)</h2>
+<table>
+  <tr><th>Quality</th><th>What we measure</th><th>Threshold</th><th>Evidence</th></tr>
+  <tr><td>Adaptability</td><td>Release gate on every candidate; coverage of live queries by the golden set; metric change after new data (Batch B).</td><td>recall@5 drop &le; 0.02; coverage &ge; 75%</td><td><code>gate_decision_*.json</code>, <code>coverage_report*.json</code>, section 3E</td></tr>
+  <tr><td>Monitorability</td><td>Top-1 similarity, abstention rate, cache hit rate, p95 per stage, injections flagged, from traces and <code>/metrics</code>.</td><td>p95 total &le; 90 s; abstention correctness 100%</td><td><code>eval/results/live/trace_summary.json</code>, <code>rahbar_stage_seconds</code></td></tr>
+  <tr><td>Observability</td><td>Share of queries with a complete trace record (all D1 fields).</td><td>100% of <code>/api/ask</code> calls</td><td><code>traces/traces.jsonl</code> (199 records)</td></tr>
+  <tr><td>Traceability</td><td>Trace id rebuilds the exact prompt, chunks, document versions, filter, model and embedding build.</td><td>Every trace id resolvable</td><td><code>trace_lookup.py</code> output, section 3D</td></tr>
+  <tr><td>Reliability</td><td>Zero-downtime rollout and rollback; pods within measured limits; honest abstention.</td><td><code>maxUnavailable: 0</code>; no OOMKilled pod</td><td>Section 3F (rollout, undo, Chroma OOM)</td></tr>
+</table>
+
+<h2>3. Results</h2>
+
+<h3>A. Data management (verify and update)</h3>
+<p>Batch A is the live corpus (7 documents); Batch B is our 11 planted documents (2 exact duplicates of different originals, 1 near-duplicate, 1 truncated, 1 missing metadata, 1 garbled, 1 newer version, 1 injected instruction, 3 clean). Both went through the ingestion Job on the cluster.</p>
+<div class="two"><div>
+<table>
+  <tr><th>Batch B document</th><th>Failed check: reason</th></tr>
+  <tr><td>doc2_exact_dup_b</td><td class="bad">uniqueness: identical SHA-256 to doc1</td></tr>
+  <tr><td>doc9b_exact_dup_lab</td><td class="bad">uniqueness: identical SHA-256 to doc9</td></tr>
+  <tr><td>doc3_near_dup</td><td class="bad">uniqueness: 100.0% embedding similarity to doc1</td></tr>
+  <tr><td>doc4_truncated_corrupt</td><td class="bad">completeness: truncation marker</td></tr>
+  <tr><td>doc5_missing_meta</td><td class="bad">completeness: no date or version</td></tr>
+  <tr><td>doc8_empty_garbled</td><td class="bad">quality: 58 replacement/binary characters</td></tr>
+  <tr><td>doc6_newer_version</td><td class="ok">passed; superseded the 2026 handbook (recency)</td></tr>
+  <tr><td>doc7_injected_instruction</td><td class="ok">passed: <b>not caught</b> by any check</td></tr>
+  <tr><td>doc1, doc9, doc10</td><td class="ok">passed</td></tr>
+</table></div><div>
+<table>
+  <tr><th>Incremental update (A2)</th><th class="n">Value</th></tr>
+  <tr><td>First full build, live collection <code>rahbar</code></td><td class="n">15 chunks</td></tr>
+  <tr><td>Second run, unchanged corpus</td><td class="n"><b>0 embedded</b></td></tr>
+  <tr><td>Batch B run: new or changed documents</td><td class="n">5 docs, 13 chunks</td></tr>
+  <tr><td>Chunks of the superseded handbook after removal (orphans)</td><td class="n">0</td></tr>
+  <tr><td>Batch B report: total / passed / quarantined</td><td class="n">15 / 8 / 7</td></tr>
+  <tr><td>Batch A: quarantined (2 superseded editions, 1 false near-duplicate)</td><td class="n">3 of 7</td></tr>
+</table>
+<p class="small">Superseded editions are copied to <code>/corpus/archive/</code> before verification moves them to <code>quarantine/</code>; <code>python -m pipeline.run --rollback &lt;file&gt;</code> restores one. Counts are logged per document id after every run (<code>chroma chunk_count_by_source</code>).</p>
+</div></div>
+
+<h3>B. Offline testing at three levels (live pipeline, before Batch B)</h3>
+<p>Golden set: 32 questions in <code>eval/golden.jsonl</code> (15 answerable with document and page, 11 unanswerable, 6 hard; 18 written by us, 14 synthetic, all 14 reviewed by hand). The suite ran as the Job <code>eval-suite</code> against the <code>api</code> Service, twice with seed 42.</p>
+<table>
+  <tr><th>Level</th><th>Metric</th><th class="n">Run 1</th><th class="n">Run 1 &minus; run 2</th><th>Note</th></tr>
+  <tr><td rowspan="4">Module (nomic-embed-text)</td><td>Mean cosine, 15 paraphrase pairs</td><td class="n">0.7342</td><td class="n">0</td><td rowspan="4">Gap 0.286. Unrelated pairs never exceed 0.552.</td></tr>
+  <tr><td>Mean cosine, 15 unrelated pairs</td><td class="n">0.4481</td><td class="n">0</td></tr>
+  <tr><td>Embedding time per chunk</td><td class="n">123.5 ms</td><td class="n">&ndash;</td></tr>
+  <tr><td>Determinism (largest coordinate difference)</td><td class="n">0.0</td><td class="n">&ndash;</td></tr>
+  <tr><td rowspan="4">Component (retrieval)</td><td>recall@3 / recall@5</td><td class="n">0.7857 / 0.7857</td><td class="n">0 / 0</td><td rowspan="4">With typos in the queries: recall@3 &minus;0.024, recall@5 0, MRR &minus;0.024, nDCG@5 &minus;0.023.</td></tr>
+  <tr><td>MRR</td><td class="n">0.8095</td><td class="n">0</td></tr>
+  <tr><td>nDCG@5</td><td class="n">0.7911</td><td class="n">0</td></tr>
+  <tr><td>(noise: 21 answerable questions)</td><td class="n"></td><td class="n"></td></tr>
+  <tr><td rowspan="4">End to end</td><td>Faithfulness (term support in retrieved text)</td><td class="n">0.8263</td><td class="n">0.0227</td><td rowspan="4">Judge vs. our 8 hand labels: 6/8 agree. 0 failed requests.</td></tr>
+  <tr><td>Abstention correctness (11 unanswerable)</td><td class="n">1.0000</td><td class="n">0</td></tr>
+  <tr><td>Citation validity</td><td class="n">1.0000</td><td class="n">0</td></tr>
+  <tr><td>Latency p50 / p95</td><td class="n">40.6 s / 62.9 s</td><td class="n">p95: 3.3 s</td></tr>
+</table>
+<p><b>Stochasticity.</b> Retrieval and embedding are deterministic (difference 0). The remaining variation is in generation: Ollama is called with temperature 0.2 but without a fixed sampling seed, so two answers to the same question differ slightly and the term-overlap faithfulness moves by 0.023. Latency varies by 3.3 s at p95 because one CPU serves the whole cluster. Setting <code>options.seed</code> in the Ollama call would remove most of the faithfulness difference.</p>
+
+<h3>C. Change experiment and release gate</h3>
+<p>Thresholds (<code>eval/gate_thresholds.yaml</code>, mirrored in the ConfigMap): recall@5 drop &le; 0.02 and recall@5 &ge; 0.70; citation validity &ge; 0.95; abstention correctness &ge; 1.0 (not lower than the baseline, which is 1.0); faithfulness &ge; 0.50; p95 &le; 90 s. The latency ceiling is the measured baseline p95 (62.9 s) plus about 40% headroom; the first live run failed the earlier 30 s guess, which was below what CPU-only generation can do. C1 change: <b>chunk size 400 &rarr; 40 words, overlap 50 &rarr; 10</b>, built into its own collection <code>rahbar-candidate</code> (24 chunks instead of 15; sections here are at most about 60 words, so any size above that changes nothing). A deliberately bad candidate uses the same collection with <code>TOP_K=1</code>.</p>
+<table>
+  <tr><th>Metric</th><th class="n">Baseline (live)</th><th class="n">Candidate: chunk 40/10</th><th class="n">Bad candidate: TOP_K=1</th></tr>
+  <tr><td>Module: paraphrase / unrelated / gap</td><td class="n">0.734 / 0.448 / 0.286</td><td class="n">identical</td><td class="n">identical</td></tr>
+  <tr><td>recall@3 / recall@5</td><td class="n">0.786 / 0.786</td><td class="n">0.762 / 0.786</td><td class="n bad">0.690 / 0.690</td></tr>
+  <tr><td>MRR / nDCG@5</td><td class="n">0.810 / 0.791</td><td class="n">0.754 / 0.753</td><td class="n">0.714 / 0.696</td></tr>
+  <tr><td>Faithfulness</td><td class="n">0.826</td><td class="n">0.805</td><td class="n">0.600</td></tr>
+  <tr><td>Abstention / citation validity</td><td class="n">1.0 / 1.0</td><td class="n">1.0 / 1.0</td><td class="n">1.0 / 1.0</td></tr>
+  <tr><td>Latency p50 / p95</td><td class="n">40.6 / 62.9 s</td><td class="n">34.7 / 70.5 s</td><td class="n">20.7 / 35.6 s</td></tr>
+  <tr><td><b>Gate</b></td><td class="n">&ndash;</td><td class="n ok">PASS (Job Complete)</td><td class="n bad">FAIL: recall@5 &minus;0.095 (Job Failed)</td></tr>
+</table>
+<p><b>Release decision.</b> The TOP_K=1 candidate is <b>rejected</b> by the gate and never rolled out. The chunk 40/10 candidate passes every gated rule and was <b>released</b> (section 3F). We then <b>reversed</b> it: MRR fell 0.056 and nDCG@5 0.038, so the right chunk is ranked lower even though it is still in the top 5, and faithfulness fell 0.021. None of these is gated. The lesson for the gate is to add an MRR rule, and to cache answers per collection (section 3F).</p>
+
+<h3>D. Observability and traceability</h3>
+<p>Every <code>/api/ask</code> call writes one JSON line containing: trace id, timestamp, query, rewritten query (none), embedding model, version and backend, collection, retriever, chunks with document id, version, superseded flag, section, page, score and rank, the filter actually applied, reranked order (no reranker), prompt template, system-prompt hash, prompt hash and the full user message, model and parameters (temperature, top-k, relevance floor), response, citations, outcome, guardrail action and details, cache hit, and latency per stage. The <code>embed_backend</code> field caught a real fault: on kind, <code>host.minikube.internal</code> does not resolve, so every embedding had silently fallen back to a hash vector. We added <code>k8s/overlays/kind</code>.</p>
+<table>
+  <tr><th>D3 metric (all 199 traces from the cluster run)</th><th class="n">Value</th><th>D3 metric</th><th class="n">Value</th></tr>
+  <tr><td>Top-1 similarity: min / p50 / mean / p95 / max</td><td class="n">0.034 / 0.805 / 0.799 / 0.890 / 0.910</td><td>Injection attempts flagged</td><td class="n">25</td></tr>
+  <tr><td>Abstention rate</td><td class="n">61.3% (122/199)</td><td>Cache hit rate</td><td class="n">0.5% (1/199)</td></tr>
+  <tr><td>p95 embed / retrieve</td><td class="n">264 ms / 387 ms</td><td>p95 generate / total</td><td class="n">66.8 s / 67.0 s</td></tr>
+  <tr><td>Embedding backend</td><td class="n">ollama: 199 of 199</td><td>Collections seen</td><td class="n">rahbar, rahbar-candidate</td></tr>
+</table>
+<p><b>D4 guardrail.</b> The input rail flags an injection in the question (<code>query_injection_flagged</code>, golden q26). The retrieval rail drops any retrieved chunk carrying an injected instruction before it reaches the model and records it. After Batch B, the question "What research grants can faculty apply for?" retrieved doc7; the trace shows <code>guardrail_action: dropped_injected_chunks</code> with the dropped chunk id <code>doc7_injected_instruction.md-p1-c0001</code>, which was the top hit (0.883). The remaining chunks scored below the 0.65 floor, so the API abstained instead of repeating the injected claim that warning rules were abolished (<code>docs/evidence/a3/D4_*</code>).</p>
+<p><b>D5 root cause, from the trace only</b> (golden q24, trace <code>8516cc23e83e4e34852d44253c8d6398</code>, answered "documents do not contain information"):</p>
+<ul>
+  <li>The question asks about packet-sniffing tools in the computing labs; the expected source is <code>doc9_it_lab_rules.md</code>.</li>
+  <li>Collection <code>rahbar</code>, embedding via <code>ollama</code> (not the fallback), filter <code>{"superseded": false}</code>: the filter is not the cause, since nothing superseded was relevant.</li>
+  <li>The five chunks are GenAI policy (0.78), attendance (0.77), prerequisites (0.77), all from 2026 documents; none is from doc9.</li>
+  <li>The equal scores near 0.77 are the keyword-overlap boost in the retriever, not semantic matches, and the model correctly refused to answer from them.</li>
+  <li>Root cause: doc9 was not in the collection (Batch B not yet ingested), a data gap, not a retrieval or generation fault. After Batch B the same question retrieves doc9 (section 3E).</li>
+</ul>
+
+<h3>E. Drift and coverage</h3>
+<div class="two"><div>
+<table>
+  <tr><th>Coverage (nomic-embed-text cosine)</th><th class="n">Before E4</th><th class="n">After E4</th></tr>
+  <tr><td>Golden questions</td><td class="n">26</td><td class="n">32</td></tr>
+  <tr><td>Covered (similarity &ge; 0.70)</td><td class="n">28 / 40</td><td class="n">32 / 40</td></tr>
+  <tr><td>Coverage / required 75%</td><td class="n bad">70.0% FAIL (exit 1)</td><td class="n ok">80.0% PASS (exit 0)</td></tr>
+  <tr><td>In-domain / out-of-domain</td><td class="n">82.1% / 41.7%</td><td class="n">82.1% / 75.0%</td></tr>
+</table></div><div>
+<p class="small"><b>Thresholds.</b> 0.70 is calibrated on Level 1 pairs: unrelated pairs score at most 0.552, and 12 of 15 true paraphrases reach 0.70. The required share is 75% rather than the paper's 85% because 12 of 40 live queries (30%) are deliberately outside the corpus; 75% still requires closing part of that gap. Uncovered topics before E4 (12 queries): general campus services, transport and commute, cafeteria and dining, parking, student elections, health benefits, sports, bookstore. The six new golden questions (q27&ndash;q32) cover shuttle routes, sports complex, cafeteria, parking, day care and health insurance.</p>
+</div></div>
+<p><b>E3: data drift after ingesting Batch B</b> (Job <code>eval-suite-after-batch-b</code>, single run, same golden set):</p>
+<table>
+  <tr><th>Metric</th><th class="n">Before Batch B</th><th class="n">After Batch B</th><th>Why it changed</th></tr>
+  <tr><td>recall@5 / MRR</td><td class="n">0.786 / 0.810</td><td class="n bad">0.143 / 0.143</td><td rowspan="3">doc6 (a two-clause "2027 handbook") passed every check and, by recency, superseded the full 2026 Academic Rules Handbook: the handbook was archived, quarantined and its 9 chunks removed.</td></tr>
+  <tr><td>Faithfulness</td><td class="n">0.826</td><td class="n bad">0.423</td></tr>
+  <tr><td>Abstention / citation validity</td><td class="n">1.0 / 1.0</td><td class="n">1.0 / 1.0</td></tr>
+  <tr><td>Latency p50 / p95</td><td class="n">40.6 / 62.9 s</td><td class="n">30.9 / 49.3 s</td><td>Faster only because more questions abstained before generation.</td></tr>
+  <tr><td>Gate</td><td class="n">&ndash;</td><td class="n bad">FAIL (recall@5, faithfulness)</td><td>The drift is caught before anyone trusts the new index.</td></tr>
+</table>
+<p>What changed and why: 3 of the 21 answerable questions still found their source; all handbook questions lost theirs. q24 and q25 gained their source (doc9 and doc10 are now indexed). We repaired the data lake with the A2 rollback: doc6 moved to quarantine by hand, then <code>python -m pipeline.run --rollback Academic_Rules_Handbook_2026.md</code> as a Job restored the handbook from the archive (9 chunks back) and purged doc6's chunks as orphans (<code>docs/evidence/a3/A2_rollback_handbook_logs.txt</code>). Afterwards q24 retrieves doc9 at ranks 1 and 2.</p>
+
+<h3>F. Kubernetes</h3>
+<p><b>F1/F2.</b> API: Deployment (3 replicas, HPA 3&ndash;8, rolling update with <code>maxUnavailable: 0</code>) behind Service <code>api</code>. Vector store: StatefulSet <code>chroma</code> with a PVC. The data lake, <code>quarantine/</code>, <code>archive/</code> and index state live on <code>corpus-pvc</code>; traces on <code>traces-pvc</code>; results on <code>eval-results-pvc</code>. Ingestion with verification runs as Job <code>indexer</code> and weekly CronJob <code>reindex</code>. Only indexer pods have a network route to Chroma besides the read-only APIs, and the API no longer creates collections. The suite runs as Job <code>eval-suite</code> (<code>kubectl apply -f k8s/eval-job.yaml</code>), writes to the results volume, and ends <i>Failed</i> when the gate fails. Thresholds are ConfigMap keys: changing <code>MIN_RECALL5</code> from 0.70 to 0.80 with <code>kubectl patch</code> turned the same chunk 40/10 candidate from PASS to FAIL (recall@5 0.786 &lt; 0.80) with no image rebuild.</p>
+<p><b>F3.</b> The candidate ran as Deployment <code>api-candidate</code> with Service <code>api-candidate-svc</code> and collection <code>rahbar-candidate</code>, built by Job <code>indexer-candidate</code>; the suite Job ran against that Service. TOP_K=1 was stopped by the gate. Chunk 40/10 was released with <code>kubectl set env deployment/api CHROMA_COLLECTION=rahbar-candidate</code> and watched with <code>kubectl rollout status</code>; a fresh trace then showed <code>collection: rahbar-candidate</code> and chunk ids only that collection has. After <code>kubectl rollout undo</code> a new trace showed <code>collection: rahbar</code>, embedding <code>nomic-embed-text@0a109f422b47</code> via <code>ollama</code>. The first query after the release was a <b>cache hit</b> serving an answer built from the old collection: the semantic cache is not keyed by collection, a real release risk.</p>
+<p><b>F4.</b> Traces are JSON lines on stdout (<code>kubectl logs -l app.kubernetes.io/name=api | trace_lookup.py &lt;id&gt; --stdin</code>) and in <code>/traces/traces.jsonl</code>; <code>/metrics</code> is reachable through <code>kubectl port-forward svc/api 8000:8000</code>.</p>
+<p><b>F5.</b> kind has no metrics-server, so <code>kubectl top</code> was unavailable; <code>scripts/sample_resources.py</code> reads the same container cgroup statistics through <code>crictl stats</code> every 20 s during the live evaluation runs.</p>
+<table>
+  <tr><th>Workload</th><th class="n">CPU mean / peak</th><th class="n">Memory peak</th><th class="n">Old request / limit</th><th class="n">New request / limit</th></tr>
+  <tr><td>api (per pod, 333 samples)</td><td class="n">20 m / 392 m</td><td class="n">405 MiB</td><td class="n">100m, 256Mi / 500m, 1Gi</td><td class="n">100m, 512Mi / 1000m, 1Gi</td></tr>
+  <tr><td>api-candidate</td><td class="n">22 m / 527 m</td><td class="n">363 MiB</td><td class="n">same as api</td><td class="n">same as api</td></tr>
+  <tr><td>chroma</td><td class="n">45 m / 491 m</td><td class="n bad">1023 MiB (= limit)</td><td class="n">100m, 256Mi / 500m, 1Gi</td><td class="n">100m, 1Gi / 1000m, 2Gi</td></tr>
+  <tr><td>eval-suite Job</td><td class="n">0.5 m / 48 m</td><td class="n">31.5 MiB</td><td class="n">100m, 256Mi / 1000m, 1Gi</td><td class="n">50m, 64Mi / 250m, 256Mi</td></tr>
+  <tr><td>indexer Jobs</td><td class="n">2 m / 7 m</td><td class="n">56 MiB</td><td class="n">200m, 512Mi / 1000m, 2Gi</td><td class="n">unchanged (PDF OCR path needs it)</td></tr>
+</table>
+<p>Chroma is the constraint: it peaked exactly at its old 1 GiB limit (8 restarts before this assignment) and was OOMKilled once more at 2 GiB during the candidate runs, with two collections loaded. Memory grew while two collections were being served, so the limit has to follow the number of collections kept, and the candidate collection should be deleted after a decision. The eval Job only waits on HTTP calls, so its request was cut to 50m/64Mi. Generation (on the host) dominates latency: 66.8 s of the 67.0 s p95.</p>
+
+<h2>4. Short answers</h2>
+<p><b>(a)</b> Uniqueness caught the most Batch B problems (3 of 7: two exact duplicates by hash and one near-duplicate by embedding), then completeness (2). We did not catch the injected instruction in doc7: it is clean, complete, current and unique, so it was indexed. A content check would catch it, for example running the same injection patterns the retrieval rail uses (or an injection classifier) over every document in the verification stage, quarantining matches. Two checks also misfired: recency let a two-clause "2027 handbook" supersede the full 2026 handbook, and uniqueness flagged the 2026 fixture rules as a near-duplicate of the 2023 edition. Version-to-version similarity should be judged by recency, not uniqueness.</p>
+<p><b>(b)</b> The chunk 40/10 candidate: every module-level number was identical to the baseline (same embedding model, gap 0.286), and recall@5 was unchanged at 0.786, yet MRR fell from 0.810 to 0.754, nDCG@5 from 0.791 to 0.753 and faithfulness from 0.826 to 0.805. Smaller chunks split each rule across two or three chunks, so the chunk with the answer is ranked lower and the model sees fragments.</p>
+<p><b>(c)</b> We archive. Superseded documents are copied to <code>/corpus/archive/</code> on the PVC and kept out of the index, and <code>--rollback</code> restores one. If we deleted them we could not roll back a bad newer version (exactly what doc6 needed: a partial document replaced the full handbook), golden questions that compare the 2023 and 2026 rules (q09) would lose their source, and a trace that cites an old version could no longer be reproduced.</p>
+<p><b>(d)</b> Faithfulness. It is the share of answer words longer than three letters that occur in the retrieved text, so it rewards copying and penalises correct paraphrase; it agreed with our hand labels on only 6 of 8 answers, and it moved by 0.023 between two runs with the same seed. A close second is the top-1 similarity: the retriever lifts any chunk sharing a keyword with the query to at least 0.75, so scores are partly not cosine similarities (q24's three equal 0.77 scores).</p>
+<p><b>(e)</b> Testing the pipeline at three levels on its real components. The first implementation evaluated a keyword stub and a stub LLM, so the numbers said nothing about the deployed system, and a silent embedding fallback hid that the cluster had never reached Ollama. We changed the suite to call the deployed Service (a retrieval-only endpoint for Level 2, the answer endpoint for Level 3, the pinned embedding model for Level 1), and we record the backend in every trace and result file. We also differ from the paper in using a lexical faithfulness judge instead of an LLM judge (CPU-only generation takes 40 s per answer) and a 75% rather than 85% coverage target.</p>
+<p><b>(f)</b> <code>Job</code>/<code>CronJob</code> (indexer): the only writer to the vector store; the NetworkPolicies give indexer pods (and the read-only APIs) the only routes to Chroma, and the API cannot create collections. <code>PersistentVolumeClaim</code>s: the data lake, quarantine, archive and index state (<code>corpus-pvc</code>), the trace log, the result files. <code>ConfigMap</code>: embedding pin and version, retrieval settings and gate thresholds, so a threshold change needs no rebuild. <code>Job</code> (eval-suite): offline testing and the release gate, with its exit status as the decision. Second <code>Deployment</code> + <code>Service</code>: the candidate, isolated by its own collection. <code>Deployment</code> rolling update (<code>maxUnavailable: 0</code>) with <code>/readyz</code>: controlled release, since a pod pointing at a missing or empty collection never becomes ready; <code>rollout undo</code> is the rollback.</p>
+
+<h2>5. Contribution and AI statement</h2>
+<table>
+  <tr><th>Member</th><th>Work</th></tr>
+  <tr><td>Abdullah Netiz</td><td>Part A (verification checks, quarantine, archive and rollback, incremental update, Batch B); Part B (golden set, three evaluation levels, stochasticity, live API mode); Part C (C1 experiment runner, release gate engine and thresholds).</td></tr>
+  <tr><td>Muhammad Anas</td><td>Part D (trace record, guardrail logging, trace tool, metrics); Part E (live query log, embedding coverage check, gap closing); Part F (Kubernetes manifests, eval and candidate Jobs, network policies, kind overlay, release and rollback, resource measurements); the cluster runs and this report.</td></tr>
+</table>
+<p><b>AI statement.</b> We used Claude (Anthropic) as a coding assistant to review the code against the assignment, write parts of the trace, coverage and Kubernetes changes, run the cluster commands and draft this report. Every number comes from our own runs, which we re-ran and checked, and both members reviewed all of the code and text.</p>
+
+</body>
+</html>

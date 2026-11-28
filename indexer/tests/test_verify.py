@@ -53,15 +53,24 @@ def test_completeness_check_flags_missing_metadata_and_truncation() -> None:
 
 
 def test_recency_check_flags_superseded_version() -> None:
-    old_doc = Document(source="academic-rules-2023.md", doc_version="2023-08", superseded=True, pages=[Page("academic-rules-2023.md", 1, "Old rules")])
+    old_doc = Document(source="academic-rules-2023.md", doc_version="2023-08", superseded=False, pages=[Page("academic-rules-2023.md", 1, "Old rules")])
     catalog = {
-        "academic-rules-2023.md": {"category": "academic_rules", "doc_version": "2023-08"},
-        "academic-rules-2026.md": {"category": "academic_rules", "doc_version": "2026-06"},
+        "academic-rules-2023.md": {"title": "Academic Rules", "doc_version": "2023-08"},
+        "academic-rules-2026.md": {"title": "Academic Rules", "doc_version": "2026-06"},
     }
 
-    res_old = check_recency(old_doc, {"category": "academic_rules", "doc_version": "2023-08"}, catalog)
+    res_old = check_recency(old_doc, {"title": "Academic Rules", "doc_version": "2023-08"}, catalog)
     assert res_old.passed is False
     assert "supersedes" in res_old.reason.lower()
+
+    # Also catches docs without explicit category when normalized filename family matches
+    no_cat_doc = Document(source="academic-rules-2023.md", doc_version="2023", superseded=False, pages=[Page("academic-rules-2023.md", 1, "Old rules")])
+    no_cat_catalog = {
+        "academic-rules-2023.md": {"doc_version": "2023", "category": "academic-rules-2023"},
+        "academic-rules-2026.md": {"doc_version": "2026", "category": "academic-rules-2026"},
+    }
+    res_stem = check_recency(no_cat_doc, {"doc_version": "2023", "category": "academic-rules-2023"}, no_cat_catalog)
+    assert res_stem.passed is False
 
 
 def test_uniqueness_check_flags_exact_and_near_duplicates() -> None:
@@ -99,3 +108,4 @@ def test_document_verifier_moves_file_to_quarantine(tmp_path: Path) -> None:
     assert res.passed is False
     assert res.quarantined is True
     assert (quarantine / "bad.md").exists()
+    assert not bad_file.exists()

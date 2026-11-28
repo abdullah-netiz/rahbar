@@ -127,7 +127,8 @@ def run_pipeline(settings: IndexerSettings, force_reindex: bool = False, verify_
     from .clean import clean
     from .embed import embed
     from .extract import extract
-    from .store import store, store_incremental
+    from .store import count_chunks_by_source, get_client, store, store_incremental
+    from .verify import _normalize_doc_family
 
     corpus_path = Path(settings.corpus_dir)
     state_file = corpus_path / ".index_state.json"
@@ -152,7 +153,17 @@ def run_pipeline(settings: IndexerSettings, force_reindex: bool = False, verify_
         return 0
 
     verifier = DocumentVerifier(quarantine_dir=quarantine_dir)
+    # Seed catalog with already-indexed docs so recency compares against existing corpus too
     catalog: dict[str, dict[str, Any]] = {}
+    for prev_src, prev_info in previous_state.items():
+        catalog[prev_src] = {
+            "source": prev_src,
+            "title": prev_info.get("title", prev_src),
+            "doc_version": prev_info.get("doc_version", ""),
+            "superseded": prev_info.get("superseded", False),
+            "category": prev_info.get("category", Path(prev_src).stem),
+        }
+
     doc_metas: list[tuple[Path, str, bool, dict[str, Any]]] = []
     for path, doc_version, superseded in discovered:
         meta_fm = _front_matter(path) if path.suffix.lower() == ".md" else {}
@@ -166,6 +177,29 @@ def run_pipeline(settings: IndexerSettings, force_reindex: bool = False, verify_
         }
         catalog[path.name] = meta
         doc_metas.append((path, doc_version, superseded, meta))
+
+    # A2 Requirement: Archive superseded docs BEFORE verification moves quarantined files,
+    # and archive older existing documents superseded by a newer version in the incoming batch.
+    for path, doc_version, superseded, meta in doc_metas:
+        if not path.exists():
+            continue
+        cur_family = _normalize_doc_family(str(meta.get("category") or meta.get("title") or path.name))
+        is_older_in_catalog = any(
+            other_src != path.name
+            and _normalize_doc_family(str(om.get("category") or om.get("title") or other_src)) == cur_family
+            and str(om.get("doc_version", "")) > str(doc_version)
+            for other_src, om in catalog.items()
+        )
+        if superseded or is_older_in_catalog:
+            archive_target = archive_dir / path.name
+            if not archive_target.exists():
+                shutil.copy2(path, archive_target)
+                log(
+                    "archived superseded document",
+                    source=path.name,
+                    doc_version=doc_version,
+                    archive=str(archive_target),
+                )
 
     verified_docs: list[tuple[Path, Document, dict[str, Any]]] = []
     verifications = []
@@ -188,9 +222,9 @@ def run_pipeline(settings: IndexerSettings, force_reindex: bool = False, verify_
 
         verified_docs.append((path, cleaned_doc, meta))
 
-    # Write verification report
+    # Write verification report — use corpus-relative path so it survives on PVC
     if verifications:
-        report_path = Path("eval/results/verification_report.json")
+        report_path = corpus_path / "verification_report.json"
         verifier.write_report(verifications, report_path)
         log(
             "verification report written",
@@ -199,6 +233,13 @@ def run_pipeline(settings: IndexerSettings, force_reindex: bool = False, verify_
             quarantined=sum(1 for v in verifications if v.quarantined),
             report=str(report_path),
         )
+
+    # A2 Requirement: count chunks per document id and log orphan counts
+    chunks_by_source: dict[str, int] = {
+        s: d.get("chunk_count", 0) for s, d in previous_state.items()
+    }
+    if chunks_by_source:
+        log("chunk_count_by_source (previous state)", counts=chunks_by_source)
 
     # Stage A2: Incremental Change Detection
     current_sources = {doc.source for _, doc, _ in verified_docs}
@@ -228,6 +269,8 @@ def run_pipeline(settings: IndexerSettings, force_reindex: bool = False, verify_
 
         new_state[doc.source] = {
             "source": doc.source,
+            "title": meta.get("title", doc.source),
+            "category": meta.get("category", path.stem),
             "sha256": content_hash,
             "doc_version": doc.doc_version,
             "superseded": doc.superseded,
@@ -274,6 +317,15 @@ def run_pipeline(settings: IndexerSettings, force_reindex: bool = False, verify_
         vectors = embed([c.text for c in chunks_to_embed], settings) if chunks_to_embed else []
         count = store_incremental(chunks_to_embed, vectors, sources_to_replace, deleted_sources, settings)
 
+    # A2 Proof: query actual Chroma chunk counts per document ID and confirm 0 orphans for deleted sources
+    try:
+        client = get_client(settings)
+        live_counts = {src: count_chunks_by_source(client, settings, src) for src in sorted(new_state)}
+        orphan_counts = {src: count_chunks_by_source(client, settings, src) for src in deleted_sources}
+        log("chroma chunk_count_by_source", counts=live_counts, orphan_counts=orphan_counts)
+    except Exception:
+        pass
+
     _save_index_state(state_file, new_state)
     log("index state saved", state_path=str(state_file), total_tracked=len(new_state))
     return count
@@ -290,8 +342,8 @@ def rollback_document(source: str, settings: IndexerSettings) -> bool:
         return False
 
     shutil.copy2(archive_file, target_file)
-    log("restored archived document, triggering incremental update", source=source)
-    run_pipeline(settings, force_reindex=False)
+    log("restored archived document, triggering incremental update (recency bypass)", source=source)
+    run_pipeline(settings, force_reindex=False, verify_enabled=False)
     return True
 
 

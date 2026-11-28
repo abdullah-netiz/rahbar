@@ -1,0 +1,25 @@
+====================================================================
+RAHBAR RAGOps — Observability & Trace Metrics Summary (Part D3)
+====================================================================
+Total Queries Analyzed: 199
+Analysis Window:        all_records seconds
+Cache Hit Rate:         0.50% (1 / 199)
+Abstention Rate:        61.31% (122 / 199)
+Injection Attempts:     25 flagged
+Embedding Backends:     {'ollama': 199}
+Collections Seen:       ['rahbar', 'rahbar-candidate']
+--------------------------------------------------------------------
+Top-1 Retrieval Similarity Distribution:
+  Min:  0.0341  |  Mean: 0.7992  |  Max:  0.9100
+  p50:  0.8045  |  p95:  0.8900
+--------------------------------------------------------------------
+Stage Latency Breakdown (ms):
+  Stage        |     Mean |      p50 |      p95 |      Max
+  -------------+----------+----------+----------+---------
+  embed        |   186.01 |   147.29 |   263.50 |  3487.93
+  retrieve     |   209.50 |   172.84 |   387.45 |  1656.77
+  generate     | 35747.44 | 32502.22 | 66760.55 | 180314.71
+  total        | 36145.41 | 32745.51 | 67025.07 | 180786.70
+====================================================================
+
+Wrote summary JSON to eval\results\live\trace_summary.json

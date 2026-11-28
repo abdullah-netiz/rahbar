@@ -1,59 +1,66 @@
 {
+  "timestamp": "2026-11-28T15:16:41Z",
+  "golden_path": "eval/golden.jsonl",
+  "api_url": "http://api-candidate-svc:8000",
+  "mode": "live",
   "module_level": {
     "level": "module_level_embedding",
+    "embed_backend": "ollama:nomic-embed-text",
     "paraphrase_pair_count": 15,
-    "mean_paraphrase_similarity": 0.2025,
+    "mean_paraphrase_similarity": 0.7342,
     "unrelated_pair_count": 15,
-    "mean_unrelated_similarity": 0.1038,
-    "separation_gap": 0.0987,
-    "latency_per_chunk_ms": 0.66,
+    "mean_unrelated_similarity": 0.4481,
+    "separation_gap": 0.2861,
+    "latency_per_chunk_ms": 107.04,
     "determinism_max_diff": 0.0,
     "is_deterministic": true,
     "sample_paraphrase_sims": [
-      0.208,
-      0.289,
-      0.277,
-      0.081,
-      0.201
+      0.714,
+      0.725,
+      0.724,
+      0.757,
+      0.807
     ],
     "sample_unrelated_sims": [
-      0.185,
-      0.0,
-      0.0,
-      0.302,
-      0.273
+      0.471,
+      0.395,
+      0.47,
+      0.421,
+      0.395
     ]
   },
   "component_level": {
     "level": "component_level_retrieval",
     "golden_question_count": 32,
+    "mode": "live",
+    "api_url": "http://api-candidate-svc:8000",
     "baseline_metrics": {
-      "recall@3": 0.6429,
-      "recall@5": 0.6429,
-      "MRR": 0.6667,
-      "nDCG@5": 0.6482
+      "recall@3": 0.6905,
+      "recall@5": 0.6905,
+      "MRR": 0.7143,
+      "nDCG@5": 0.6959
     },
     "noisy_metrics": {
-      "recall@3": 0.619,
-      "recall@5": 0.619,
-      "MRR": 0.6667,
-      "nDCG@5": 0.6298
+      "recall@3": 0.6905,
+      "recall@5": 0.6905,
+      "MRR": 0.7143,
+      "nDCG@5": 0.6959
     },
     "deltas": {
-      "delta_recall@3": -0.0239,
-      "delta_recall@5": -0.0239,
+      "delta_recall@3": 0.0,
+      "delta_recall@5": 0.0,
       "delta_MRR": 0.0,
-      "delta_nDCG@5": -0.0184
+      "delta_nDCG@5": 0.0
     }
   },
   "end_to_end_level": {
     "level": "end_to_end_generation",
     "total_evaluated": 32,
-    "mean_faithfulness": 1.0,
+    "mean_faithfulness": 0.5996,
     "citation_validity": 1.0,
     "abstention_correctness": 1.0,
-    "latency_p50_ms": 9.6,
-    "latency_p95_ms": 13.45,
+    "latency_p50_ms": 20722.63,
+    "latency_p95_ms": 35594.65,
     "judge_agreement": {
       "sample_count": 8,
       "agreements": 6,
@@ -124,12 +131,75 @@
           "agreed": true
         }
       ]
-    }
+    },
+    "mode": "live",
+    "api_url": "http://api-candidate-svc:8000",
+    "request_errors": []
   },
-  "timestamp": "2026-11-28T13:36:53Z",
-  "experiment": {
-    "top_k": 1,
-    "expected_gate": "FAIL",
-    "reason": "recall@5 drops below threshold at k=1"
+  "stochasticity": {
+    "skipped": true,
+    "reason": "--single-run"
+  },
+  "release_gate": {
+    "passed": false,
+    "checks": [
+      {
+        "rule": "recall@5 maximum drop",
+        "baseline": 0.7857,
+        "candidate": 0.6905,
+        "observed_drop": 0.0952,
+        "allowed_drop": 0.02,
+        "passed": false,
+        "detail": "Drop of +0.0952 (Allowed: <= 0.02)"
+      },
+      {
+        "rule": "recall@5 absolute minimum",
+        "baseline": 0.7857,
+        "candidate": 0.6905,
+        "required_min": 0.7,
+        "passed": false,
+        "detail": "Observed 0.6905 (Required: >= 0.7000)"
+      },
+      {
+        "rule": "Citation grounding validity",
+        "baseline": 1.0,
+        "candidate": 1.0,
+        "required_min": 0.95,
+        "passed": true,
+        "detail": "Observed 100.00% (Required: >= 95%)"
+      },
+      {
+        "rule": "Honest abstention correctness",
+        "baseline": 1.0,
+        "candidate": 1.0,
+        "required_min": 1.0,
+        "passed": true,
+        "detail": "Observed 100.00% (Required: >= 100%)"
+      },
+      {
+        "rule": "p95 Latency SLA",
+        "baseline": 62877.12,
+        "candidate": 35594.65,
+        "allowed_max": 90000.0,
+        "passed": true,
+        "detail": "Observed 35594.65ms (Allowed: <= 90000.0ms)"
+      },
+      {
+        "rule": "Faithfulness floor",
+        "baseline": 0.8263,
+        "candidate": 0.5996,
+        "required_min": 0.5,
+        "passed": true,
+        "detail": "Observed 59.96% (Required: >= 50%)"
+      }
+    ],
+    "thresholds": {
+      "max_recall5_drop": 0.02,
+      "min_recall5": 0.7,
+      "min_citation_validity": 0.95,
+      "min_abstention_correctness": 1.0,
+      "max_p95_latency_ms": 90000.0,
+      "min_faithfulness": 0.5
+    }
   }
 }

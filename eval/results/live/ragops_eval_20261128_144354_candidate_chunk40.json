@@ -1,0 +1,205 @@
+{
+  "timestamp": "2026-11-28T15:04:25Z",
+  "golden_path": "eval/golden.jsonl",
+  "api_url": "http://api-candidate-svc:8000",
+  "mode": "live",
+  "module_level": {
+    "level": "module_level_embedding",
+    "embed_backend": "ollama:nomic-embed-text",
+    "paraphrase_pair_count": 15,
+    "mean_paraphrase_similarity": 0.7342,
+    "unrelated_pair_count": 15,
+    "mean_unrelated_similarity": 0.4481,
+    "separation_gap": 0.2861,
+    "latency_per_chunk_ms": 116.78,
+    "determinism_max_diff": 0.0,
+    "is_deterministic": true,
+    "sample_paraphrase_sims": [
+      0.714,
+      0.725,
+      0.724,
+      0.757,
+      0.807
+    ],
+    "sample_unrelated_sims": [
+      0.471,
+      0.395,
+      0.47,
+      0.421,
+      0.395
+    ]
+  },
+  "component_level": {
+    "level": "component_level_retrieval",
+    "golden_question_count": 32,
+    "mode": "live",
+    "api_url": "http://api-candidate-svc:8000",
+    "baseline_metrics": {
+      "recall@3": 0.7619,
+      "recall@5": 0.7857,
+      "MRR": 0.754,
+      "nDCG@5": 0.7531
+    },
+    "noisy_metrics": {
+      "recall@3": 0.7619,
+      "recall@5": 0.7857,
+      "MRR": 0.7222,
+      "nDCG@5": 0.7293
+    },
+    "deltas": {
+      "delta_recall@3": 0.0,
+      "delta_recall@5": 0.0,
+      "delta_MRR": -0.0318,
+      "delta_nDCG@5": -0.0238
+    }
+  },
+  "end_to_end_level": {
+    "level": "end_to_end_generation",
+    "total_evaluated": 32,
+    "mean_faithfulness": 0.8052,
+    "citation_validity": 1.0,
+    "abstention_correctness": 1.0,
+    "latency_p50_ms": 34729.72,
+    "latency_p95_ms": 70464.92,
+    "judge_agreement": {
+      "sample_count": 8,
+      "agreements": 6,
+      "agreement_rate": 0.75,
+      "comparisons": [
+        {
+          "id": "h01",
+          "question": "What is the minimum attendance required?",
+          "human_label": true,
+          "judge_label": false,
+          "term_overlap_ratio": 0.375,
+          "agreed": false
+        },
+        {
+          "id": "h02",
+          "question": "What CGPA causes an academic warning?",
+          "human_label": true,
+          "judge_label": true,
+          "term_overlap_ratio": 0.857,
+          "agreed": true
+        },
+        {
+          "id": "h03",
+          "question": "What is the degree completion duration?",
+          "human_label": true,
+          "judge_label": true,
+          "term_overlap_ratio": 0.714,
+          "agreed": true
+        },
+        {
+          "id": "h04",
+          "question": "What is the course repeat policy?",
+          "human_label": false,
+          "judge_label": false,
+          "term_overlap_ratio": 0.375,
+          "agreed": true
+        },
+        {
+          "id": "h05",
+          "question": "What is the tuition fee per credit hour?",
+          "human_label": true,
+          "judge_label": true,
+          "term_overlap_ratio": 0.833,
+          "agreed": true
+        },
+        {
+          "id": "h06",
+          "question": "What are the Generative AI rules?",
+          "human_label": false,
+          "judge_label": false,
+          "term_overlap_ratio": 0.222,
+          "agreed": true
+        },
+        {
+          "id": "h07",
+          "question": "When can a student withdraw with grade W?",
+          "human_label": true,
+          "judge_label": false,
+          "term_overlap_ratio": 0.625,
+          "agreed": false
+        },
+        {
+          "id": "h08",
+          "question": "What is the textbook borrowing limit?",
+          "human_label": true,
+          "judge_label": true,
+          "term_overlap_ratio": 0.857,
+          "agreed": true
+        }
+      ]
+    },
+    "mode": "live",
+    "api_url": "http://api-candidate-svc:8000",
+    "request_errors": []
+  },
+  "stochasticity": {
+    "skipped": true,
+    "reason": "--single-run"
+  },
+  "release_gate": {
+    "passed": true,
+    "checks": [
+      {
+        "rule": "recall@5 maximum drop",
+        "baseline": 0.7857,
+        "candidate": 0.7857,
+        "observed_drop": 0.0,
+        "allowed_drop": 0.02,
+        "passed": true,
+        "detail": "Drop of +0.0000 (Allowed: <= 0.02)"
+      },
+      {
+        "rule": "recall@5 absolute minimum",
+        "baseline": 0.7857,
+        "candidate": 0.7857,
+        "required_min": 0.7,
+        "passed": true,
+        "detail": "Observed 0.7857 (Required: >= 0.7000)"
+      },
+      {
+        "rule": "Citation grounding validity",
+        "baseline": 1.0,
+        "candidate": 1.0,
+        "required_min": 0.95,
+        "passed": true,
+        "detail": "Observed 100.00% (Required: >= 95%)"
+      },
+      {
+        "rule": "Honest abstention correctness",
+        "baseline": 1.0,
+        "candidate": 1.0,
+        "required_min": 1.0,
+        "passed": true,
+        "detail": "Observed 100.00% (Required: >= 100%)"
+      },
+      {
+        "rule": "p95 Latency SLA",
+        "baseline": 62877.12,
+        "candidate": 70464.92,
+        "allowed_max": 90000.0,
+        "passed": true,
+        "detail": "Observed 70464.92ms (Allowed: <= 90000.0ms)"
+      },
+      {
+        "rule": "Faithfulness floor",
+        "baseline": 0.8263,
+        "candidate": 0.8052,
+        "required_min": 0.5,
+        "passed": true,
+        "detail": "Observed 80.52% (Required: >= 50%)"
+      }
+    ],
+    "thresholds": {
+      "max_recall5_drop": 0.02,
+      "min_recall5": 0.7,
+      "min_citation_validity": 0.95,
+      "min_abstention_correctness": 1.0,
+      "max_p95_latency_ms": 90000.0,
+      "min_faithfulness": 0.5
+    }
+  }
+}

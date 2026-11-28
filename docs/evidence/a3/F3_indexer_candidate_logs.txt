@@ -1,0 +1,10 @@
+{"ts": "2026-11-28T14:00:44Z", "logger": "rahbar.indexer", "msg": "indexer starting", "dummy": false, "embed_model": "nomic-embed-text", "collection": "rahbar-candidate", "chroma": "chroma:8000", "pod": "indexer-candidate-mc6nk"}
+{"ts": "2026-11-28T14:00:57Z", "logger": "rahbar.indexer", "msg": "verification report written", "total": 4, "passed": 4, "quarantined": 0, "report": "/corpus/verification_report.json"}
+{"ts": "2026-11-28T14:00:57Z", "logger": "rahbar.indexer", "msg": "chunked document", "source": "Academic_Rules_Handbook_2026.md", "chunks": 16, "modified": false}
+{"ts": "2026-11-28T14:00:57Z", "logger": "rahbar.indexer", "msg": "chunked document", "source": "Fee_Structure_2026.md", "chunks": 4, "modified": false}
+{"ts": "2026-11-28T14:00:57Z", "logger": "rahbar.indexer", "msg": "chunked document", "source": "Student_Handbook_2026.md", "chunks": 1, "modified": false}
+{"ts": "2026-11-28T14:00:57Z", "logger": "rahbar.indexer", "msg": "chunked document", "source": "fees-2026.md", "chunks": 3, "modified": false}
+{"ts": "2026-11-28T14:00:57Z", "logger": "rahbar.indexer", "msg": "incremental update plan", "new_or_modified_docs": 4, "chunks_to_embed": 24, "sources_to_replace": [], "deleted_sources": []}
+{"ts": "2026-11-28T14:01:14Z", "logger": "rahbar.indexer", "msg": "chroma chunk_count_by_source", "counts": {"Academic_Rules_Handbook_2026.md": 16, "Fee_Structure_2026.md": 4, "Student_Handbook_2026.md": 1, "fees-2026.md": 3}, "orphan_counts": {}}
+{"ts": "2026-11-28T14:01:14Z", "logger": "rahbar.indexer", "msg": "index state saved", "state_path": "/corpus/.index_state.json", "total_tracked": 4}
+{"ts": "2026-11-28T14:01:14Z", "logger": "rahbar.indexer", "msg": "indexer finished", "chunks": 24, "seconds": 29.9}

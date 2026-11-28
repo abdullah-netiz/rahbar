@@ -1,0 +1,15 @@
+{"ts": "2026-11-28T13:48:05Z", "logger": "rahbar.indexer", "msg": "indexer starting", "dummy": false, "embed_model": "nomic-embed-text", "collection": "rahbar", "chroma": "chroma:8000", "pod": "indexer-r8zpc"}
+{"ts": "2026-11-28T13:48:06Z", "logger": "rahbar.indexer", "msg": "archived superseded document", "source": "Undergraduate-Academic-Rules-Aug-2023.md", "doc_version": "2023-08", "archive": "/corpus/archive/Undergraduate-Academic-Rules-Aug-2023.md"}
+{"ts": "2026-11-28T13:48:06Z", "logger": "rahbar.indexer", "msg": "archived superseded document", "source": "academic-rules-2023.md", "doc_version": "2023", "archive": "/corpus/archive/academic-rules-2023.md"}
+{"ts": "2026-11-28T13:48:16Z", "logger": "rahbar.indexer", "msg": "document quarantined by verification stage", "source": "Undergraduate-Academic-Rules-Aug-2023.md", "reasons": ["Document is marked superseded (version 2023-08)"]}
+{"ts": "2026-11-28T13:48:22Z", "logger": "rahbar.indexer", "msg": "document quarantined by verification stage", "source": "academic-rules-2023.md", "reasons": ["Document is marked superseded (version 2023)"]}
+{"ts": "2026-11-28T13:48:31Z", "logger": "rahbar.indexer", "msg": "document quarantined by verification stage", "source": "academic-rules-2026.md", "reasons": ["Near-duplicate detected: 98.5% embedding similarity to 'academic-rules-2023.md'"]}
+{"ts": "2026-11-28T13:48:50Z", "logger": "rahbar.indexer", "msg": "verification report written", "total": 7, "passed": 4, "quarantined": 3, "report": "/corpus/verification_report.json"}
+{"ts": "2026-11-28T13:48:50Z", "logger": "rahbar.indexer", "msg": "chunked document", "source": "Academic_Rules_Handbook_2026.md", "chunks": 9, "modified": false}
+{"ts": "2026-11-28T13:48:50Z", "logger": "rahbar.indexer", "msg": "chunked document", "source": "Fee_Structure_2026.md", "chunks": 2, "modified": false}
+{"ts": "2026-11-28T13:48:50Z", "logger": "rahbar.indexer", "msg": "chunked document", "source": "Student_Handbook_2026.md", "chunks": 1, "modified": false}
+{"ts": "2026-11-28T13:48:50Z", "logger": "rahbar.indexer", "msg": "chunked document", "source": "fees-2026.md", "chunks": 3, "modified": false}
+{"ts": "2026-11-28T13:48:50Z", "logger": "rahbar.indexer", "msg": "incremental update plan", "new_or_modified_docs": 4, "chunks_to_embed": 15, "sources_to_replace": [], "deleted_sources": []}
+{"ts": "2026-11-28T13:49:02Z", "logger": "rahbar.indexer", "msg": "chroma chunk_count_by_source", "counts": {"Academic_Rules_Handbook_2026.md": 9, "Fee_Structure_2026.md": 2, "Student_Handbook_2026.md": 1, "fees-2026.md": 3}, "orphan_counts": {}}
+{"ts": "2026-11-28T13:49:02Z", "logger": "rahbar.indexer", "msg": "index state saved", "state_path": "/corpus/.index_state.json", "total_tracked": 4}
+{"ts": "2026-11-28T13:49:02Z", "logger": "rahbar.indexer", "msg": "indexer finished", "chunks": 15, "seconds": 57.2}

@@ -1,0 +1,10 @@
+workload/container                         n cpu mean m  cpu max m mem max MiB
+api-candidate/api-candidate              105       21.5      527.1       363.1
+api/api                                  333       20.3      391.8       404.9
+chroma-0/chroma                          111       45.0      490.7      1023.4
+eval-suite/eval                          111        0.5       48.2        31.5
+indexer-candidate/indexer                  3        2.2        6.6        56.0
+redis/redis                              111       13.4       34.8         8.6
+ui/ui                                    111        0.0        0.5         6.3
+
+[exited with code 0]

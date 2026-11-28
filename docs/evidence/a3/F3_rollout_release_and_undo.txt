@@ -1,0 +1,105 @@
+$ kubectl rollout history deployment/api -n rahbar
+deployment.apps/api 
+REVISION  CHANGE-CAUSE
+2         <none>
+3         <none>
+4         <none>
+5         <none>
+6         <none>
+
+
+$ kubectl annotate deployment/api -n rahbar kubernetes.io/change-cause="release rahbar-candidate (C1: chunk 40/10, gate PASS)" --overwrite
+deployment.apps/api annotated
+$ kubectl set env deployment/api -n rahbar CHROMA_COLLECTION=rahbar-candidate
+deployment.apps/api env updated
+$ kubectl rollout status deployment/api -n rahbar
+Waiting for deployment "api" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment "api" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment "api" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment "api" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "api" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "api" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "api" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "api" rollout to finish: 1 old replicas are pending termination...
+deployment "api" successfully rolled out
+
+# query after release -> request_id fc591bbf12694b3e895edcafa60c7758 (pod api-55cb64c88f-57p57)
+$ kubectl logs -n rahbar api-55cb64c88f-57p57 | python scripts/trace_lookup.py fc591bbf12694b3e895edcafa60c7758 --stdin
+====================================================================
+TRACE RECORD: fc591bbf12694b3e895edcafa60c7758
+====================================================================
+Timestamp:        2026-11-28T15:57:36.230199Z
+Query:            What CGPA puts an undergraduate student on academic warning?
+Collection:       rahbar-candidate (retriever: chroma)
+Embedding:        nomic-embed-text [version nomic-embed-text@0a109f422b47] via ollama
+LLM Model:        llama3.2:3b (Temperature: 0.2) params={"temperature": 0.2, "top_k": 5, "relevance_floor": 0.65}
+Outcome:          cache_hit
+
+# fresh (uncached) query after release -> request_id 44a7a5988411427a8f838ff44f4bc7aa (pod api-55cb64c88f-57p57)
+$ kubectl logs -n rahbar api-55cb64c88f-57p57 | python scripts/trace_lookup.py 44a7a5988411427a8f838ff44f4bc7aa --stdin
+====================================================================
+TRACE RECORD: 44a7a5988411427a8f838ff44f4bc7aa
+====================================================================
+Timestamp:        2026-11-28T15:59:46.120606Z
+Query:            Within how many days must a student apply for re-checking of an exam paper?
+Collection:       rahbar-candidate (retriever: chroma)
+Embedding:        nomic-embed-text [version nomic-embed-text@0a109f422b47] via ollama
+LLM Model:        llama3.2:3b (Temperature: 0.2) params={"temperature": 0.2, "top_k": 5, "relevance_floor": 0.65}
+Outcome:          answered
+Guardrail Action: None (Clean)  details={"query_flagged": false, "dropped_chunk_ids": [], "fallback_answer": false}
+Cache Hit:        False
+Filters Applied:  {"where": {"superseded": false}, "superseded_excluded": true}
+--------------------------------------------------------------------
+Retrieved Chunks (5):
+  [1] chunk=Academic_Rules_Handbook_2026.md-p1-c0014 | doc=Academic_Rules_Handbook_2026.md (v:2026-06) | score=0.8611
+  [2] chunk=Academic_Rules_Handbook_2026.md-p1-c0015 | doc=Academic_Rules_Handbook_2026.md (v:2026-06) | score=0.7944
+  [3] chunk=fees-2026.md-p1-c0003 | doc=fees-2026.md (v:2026) | score=0.7944
+  [4] chunk=Academic_Rules_Handbook_2026.md-p1-c0001 | doc=Academic_Rules_Handbook_2026.md (v:2026-06) | score=0.7722
+
+# Release judged bad: MRR 0.8095 -> 0.7540 and nDCG@5 0.7911 -> 0.7531 vs baseline (not gated). Reverse it:
+$ kubectl rollout undo deployment/api -n rahbar
+Warning: resource deployments/api was previously managed with 'kubectl apply'. Rolling back will not update the kubectl.kubernetes.io/last-applied-configuration annotation, which may cause unexpected behavior on future 'kubectl apply' operations. Consider using 'kubectl apply' with your previous configuration file instead.
+deployment.apps/api rolled back
+$ kubectl rollout status deployment/api -n rahbar
+Waiting for deployment "api" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment "api" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment "api" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment "api" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "api" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "api" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "api" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "api" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "api" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "api" rollout to finish: 1 old replicas are pending termination...
+deployment "api" successfully rolled out
+$ kubectl rollout history deployment/api -n rahbar
+deployment.apps/api 
+REVISION  CHANGE-CAUSE
+2         <none>
+3         <none>
+4         <none>
+5         <none>
+7         release rahbar-candidate (C1: chunk 40/10, gate PASS)
+8         release rahbar-candidate (C1: chunk 40/10, gate PASS)
+
+
+# fresh query AFTER rollout undo -> request_id df7b8f60d8d64a16b743cb5c158ffe78 (pod api-59dbf68bc-kmzjj)
+$ kubectl logs -n rahbar api-59dbf68bc-kmzjj | python scripts/trace_lookup.py df7b8f60d8d64a16b743cb5c158ffe78 --stdin
+====================================================================
+TRACE RECORD: df7b8f60d8d64a16b743cb5c158ffe78
+====================================================================
+Timestamp:        2026-11-28T16:01:20.682814Z
+Query:            What is the maximum number of years allowed to complete a bachelor degree?
+Collection:       rahbar (retriever: chroma)
+Embedding:        nomic-embed-text [version nomic-embed-text@0a109f422b47] via ollama
+LLM Model:        llama3.2:3b (Temperature: 0.2) params={"temperature": 0.2, "top_k": 5, "relevance_floor": 0.65}
+Outcome:          answered
+Guardrail Action: None (Clean)  details={"query_flagged": false, "dropped_chunk_ids": [], "fallback_answer": false}
+Cache Hit:        False
+Filters Applied:  {"where": {"superseded": false}, "superseded_excluded": true}
+--------------------------------------------------------------------
+Retrieved Chunks (5):
+  [1] chunk=Academic_Rules_Handbook_2026.md-p1-c0006 | doc=Academic_Rules_Handbook_2026.md (v:2026-06) | score=0.8929
+  [2] chunk=Academic_Rules_Handbook_2026.md-p1-c0002 | doc=Academic_Rules_Handbook_2026.md (v:2026-06) | score=0.7786
+  [3] chunk=Academic_Rules_Handbook_2026.md-p1-c0009 | doc=Academic_Rules_Handbook_2026.md (v:2026-06) | score=0.3304
+  [4] chunk=Academic_Rules_Handbook_2026.md-p1-c0005 | doc=Academic_Rules_Handbook_2026.md (v:2026-06) | score=0.3212

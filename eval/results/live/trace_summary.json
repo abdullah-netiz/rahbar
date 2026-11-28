@@ -1,0 +1,54 @@
+{
+  "total_queries": 199,
+  "window_seconds": "all_records",
+  "cache_hits": 1,
+  "cache_hit_rate": 0.005,
+  "abstentions": 122,
+  "abstention_rate": 0.6131,
+  "injections_flagged": 25,
+  "embed_backends": {
+    "ollama": 199
+  },
+  "collections": [
+    "rahbar",
+    "rahbar-candidate"
+  ],
+  "top1_similarity": {
+    "count": 199,
+    "min": 0.0341,
+    "mean": 0.7992,
+    "max": 0.91,
+    "p50": 0.8045,
+    "p95": 0.89
+  },
+  "latencies_ms": {
+    "embed": {
+      "min": 84.95,
+      "mean": 186.01,
+      "max": 3487.93,
+      "p50": 147.29,
+      "p95": 263.5
+    },
+    "retrieve": {
+      "min": 0.0,
+      "mean": 209.5,
+      "max": 1656.77,
+      "p50": 172.84,
+      "p95": 387.45
+    },
+    "generate": {
+      "min": 0.0,
+      "mean": 35747.44,
+      "max": 180314.71,
+      "p50": 32502.22,
+      "p95": 66760.55
+    },
+    "total": {
+      "min": 286.9,
+      "mean": 36145.41,
+      "max": 180786.7,
+      "p50": 32745.51,
+      "p95": 67025.07
+    }
+  }
+}

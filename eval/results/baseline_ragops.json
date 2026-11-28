@@ -1,61 +1,66 @@
 {
-  "timestamp": "2026-11-28T13:36:53Z",
+  "timestamp": "2026-11-28T14:39:14Z",
   "golden_path": "eval/golden.jsonl",
+  "api_url": "http://api:8000",
+  "mode": "live",
   "module_level": {
     "level": "module_level_embedding",
+    "embed_backend": "ollama:nomic-embed-text",
     "paraphrase_pair_count": 15,
-    "mean_paraphrase_similarity": 0.2025,
+    "mean_paraphrase_similarity": 0.7342,
     "unrelated_pair_count": 15,
-    "mean_unrelated_similarity": 0.1038,
-    "separation_gap": 0.0987,
-    "latency_per_chunk_ms": 1.1,
+    "mean_unrelated_similarity": 0.4481,
+    "separation_gap": 0.2861,
+    "latency_per_chunk_ms": 123.48,
     "determinism_max_diff": 0.0,
     "is_deterministic": true,
     "sample_paraphrase_sims": [
-      0.208,
-      0.289,
-      0.277,
-      0.081,
-      0.201
+      0.714,
+      0.725,
+      0.724,
+      0.757,
+      0.807
     ],
     "sample_unrelated_sims": [
-      0.185,
-      0.0,
-      0.0,
-      0.302,
-      0.273
+      0.471,
+      0.395,
+      0.47,
+      0.421,
+      0.395
     ]
   },
   "component_level": {
     "level": "component_level_retrieval",
     "golden_question_count": 32,
+    "mode": "live",
+    "api_url": "http://api:8000",
     "baseline_metrics": {
       "recall@3": 0.7857,
       "recall@5": 0.7857,
-      "MRR": 0.7302,
-      "nDCG@5": 0.7389
+      "MRR": 0.8095,
+      "nDCG@5": 0.7911
     },
     "noisy_metrics": {
-      "recall@3": 0.7857,
+      "recall@3": 0.7619,
       "recall@5": 0.7857,
-      "MRR": 0.7302,
-      "nDCG@5": 0.7321
+      "MRR": 0.7857,
+      "nDCG@5": 0.7677
     },
     "deltas": {
-      "delta_recall@3": 0.0,
+      "delta_recall@3": -0.0238,
       "delta_recall@5": 0.0,
-      "delta_MRR": 0.0,
-      "delta_nDCG@5": -0.0068
+      "delta_MRR": -0.0238,
+      "delta_nDCG@5": -0.0234
     }
   },
   "end_to_end_level": {
     "level": "end_to_end_generation",
     "total_evaluated": 32,
-    "mean_faithfulness": 1.0,
+    "mean_faithfulness": 0.8263,
     "citation_validity": 1.0,
     "abstention_correctness": 1.0,
-    "latency_p50_ms": 9.28,
-    "latency_p95_ms": 15.56,
+    "latency_p50_ms": 40595.43,
+    "latency_p95_ms": 62877.12,
     "judge_agreement": {
       "sample_count": 8,
       "agreements": 6,
@@ -126,7 +131,10 @@
           "agreed": true
         }
       ]
-    }
+    },
+    "mode": "live",
+    "api_url": "http://api:8000",
+    "request_errors": []
   },
   "stochasticity": {
     "differences": {
@@ -136,16 +144,16 @@
       "recall@5_diff": 0.0,
       "MRR_diff": 0.0,
       "nDCG@5_diff": 0.0,
-      "faithfulness_diff": 0.0,
+      "faithfulness_diff": 0.0227,
       "abstention_diff": 0.0,
       "citation_diff": 0.0,
-      "latency_p95_diff_ms": 2.26
+      "latency_p95_diff_ms": 3348.18
     },
-    "max_variance": 2.26,
+    "max_variance": 3348.18,
     "explanation": "Zero algorithmic variance across deterministic metrics (retrieval recall, MRR, nDCG, and citations). Minor millisecond timing differences observed in latency percentiles due to OS thread scheduling and I/O wait."
   },
   "release_gate": {
-    "passed": true,
+    "passed": false,
     "checks": [
       {
         "rule": "recall@5 maximum drop",
@@ -182,19 +190,19 @@
       },
       {
         "rule": "p95 Latency SLA",
-        "baseline": 12.63,
-        "candidate": 15.56,
+        "baseline": 15.56,
+        "candidate": 62877.12,
         "allowed_max": 30000.0,
-        "passed": true,
-        "detail": "Observed 15.56ms (Allowed: <= 30000.0ms)"
+        "passed": false,
+        "detail": "Observed 62877.12ms (Allowed: <= 30000.0ms)"
       },
       {
         "rule": "Faithfulness floor",
         "baseline": 1.0,
-        "candidate": 1.0,
+        "candidate": 0.8263,
         "required_min": 0.5,
         "passed": true,
-        "detail": "Observed 100.00% (Required: >= 50%)"
+        "detail": "Observed 82.63% (Required: >= 50%)"
       }
     ],
     "thresholds": {

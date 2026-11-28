@@ -1,0 +1,41 @@
+$ kubectl exec -n rahbar corpus-loader -- ls -la /corpus /corpus/quarantine /corpus/archive
+/corpus:
+total 80
+drwxrwxrwx 4 root        root         4096 Nov 28 16:03 .
+drwxr-xr-x 1 root        root         4096 Nov 28 16:04 ..
+-rw-r--r-- 1 indexeruser indexeruser  2972 Nov 28 16:03 .index_state.json
+-rwxr-xr-x 1 indexeruser indexeruser   758 Nov 11 13:54 Fee_Structure_2026.md
+-rwxr-xr-x 1 indexeruser indexeruser  2488 Nov 11 13:54 MANIFEST.md
+-rwxr-xr-x 1 indexeruser indexeruser   449 Nov 11 13:54 Student_Handbook_2026.md
+drwxr-xr-x 2 indexeruser indexeruser  4096 Nov 28 16:01 archive
+-rw-r--r-- 1 indexeruser indexeruser   816 Nov 28 15:26 doc10_library_policy.md
+-rw-r--r-- 1 indexeruser indexeruser   804 Nov 28 15:26 doc1_exact_dup_a.md
+-rw-r--r-- 1 indexeruser indexeruser   625 Nov 28 15:26 doc6_newer_version.md
+-rw-r--r-- 1 indexeruser indexeruser   885 Nov 28 15:26 doc7_injected_instruction.md
+-rw-r--r-- 1 indexeruser indexeruser   847 Nov 28 15:26 doc9_it_lab_rules.md
+-rwxr-xr-x 1 indexeruser indexeruser   615 Nov 11 13:54 fees-2026.md
+drwxr-xr-x 2 indexeruser indexeruser  4096 Nov 28 16:03 quarantine
+-rw-r--r-- 1 indexeruser indexeruser 23379 Nov 28 16:03 verification_report.json
+
+/corpus/archive:
+total 20
+drwxr-xr-x 2 indexeruser indexeruser 4096 Nov 28 16:01 .
+drwxrwxrwx 4 root        root        4096 Nov 28 16:03 ..
+-rwxr-xr-x 1 indexeruser indexeruser 3116 Nov 11 13:54 Academic_Rules_Handbook_2026.md
+-rwxr-xr-x 1 indexeruser indexeruser  438 Nov 11 13:54 Undergraduate-Academic-Rules-Aug-2023.md
+-rwxr-xr-x 1 indexeruser indexeruser  931 Nov 11 13:54 academic-rules-2023.md
+
+/corpus/quarantine:
+total 48
+drwxr-xr-x 2 indexeruser indexeruser 4096 Nov 28 16:03 .
+drwxrwxrwx 4 root        root        4096 Nov 28 16:03 ..
+-rwxr-xr-x 1 indexeruser indexeruser 3116 Nov 11 13:54 Academic_Rules_Handbook_2026.md
+-rwxr-xr-x 1 indexeruser indexeruser  438 Nov 11 13:54 Undergraduate-Academic-Rules-Aug-2023.md
+-rwxr-xr-x 1 indexeruser indexeruser  931 Nov 11 13:54 academic-rules-2023.md
+-rwxr-xr-x 1 indexeruser indexeruser 1118 Nov 11 13:54 academic-rules-2026.md
+-rw-r--r-- 1 indexeruser indexeruser  804 Nov 28 15:26 doc2_exact_dup_b.md
+-rw-r--r-- 1 indexeruser indexeruser  830 Nov 28 15:26 doc3_near_dup.md
+-rw-r--r-- 1 indexeruser indexeruser  583 Nov 28 15:26 doc4_truncated_corrupt.md
+-rw-r--r-- 1 indexeruser indexeruser  234 Nov 28 15:26 doc5_missing_meta.md
+-rw-r--r-- 1 indexeruser indexeruser  594 Nov 28 15:26 doc8_empty_garbled.md
+-rw-r--r-- 1 indexeruser indexeruser  847 Nov 28 15:26 doc9b_exact_dup_lab.md

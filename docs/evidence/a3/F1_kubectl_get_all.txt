@@ -1,0 +1,75 @@
+$ kubectl get all,pvc,configmap,cronjob,job -n rahbar
+NAME                                 READY   STATUS      RESTARTS      AGE
+pod/api-59dbf68bc-kmzjj              1/1     Running     0             4m28s
+pod/api-59dbf68bc-mj62v              1/1     Running     0             4m19s
+pod/api-59dbf68bc-wk72n              1/1     Running     0             4m10s
+pod/api-candidate-795b59b6fd-wqpsr   1/1     Running     0             38m
+pod/chroma-0                         1/1     Running     1 (24m ago)   81m
+pod/corpus-loader                    1/1     Running     0             8s
+pod/eval-suite-after-batch-b-wmh98   1/1     Running     0             19s
+pod/eval-suite-candidate-c66gn       0/1     Error       0             38m
+pod/eval-suite-qs7df                 0/1     Error       0             126m
+pod/indexer-candidate-mc6nk          0/1     Completed   0             123m
+pod/indexer-full-rebuild-zrn98       0/1     Completed   0             134m
+pod/indexer-r8zpc                    0/1     Completed   0             136m
+pod/ingest-batch-b-6shhf             0/1     Completed   0             2m50s
+pod/redis-8488c6977f-pfmvp           1/1     Running     0             21h
+pod/reindex-unchanged-75wl6          0/1     Completed   0             134m
+pod/ui-7f995f87cc-tf4v9              1/1     Running     0             136m
+
+NAME                        TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)    AGE
+service/api                 ClusterIP   10.96.89.156   <none>        8000/TCP   21h
+service/api-candidate-svc   ClusterIP   10.96.225.80   <none>        8000/TCP   21h
+service/chroma              ClusterIP   10.96.210.15   <none>        8000/TCP   21h
+service/redis               ClusterIP   10.96.6.157    <none>        6379/TCP   21h
+service/ui                  ClusterIP   10.96.8.228    <none>        80/TCP     21h
+
+NAME                            READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/api             3/3     3            3           21h
+deployment.apps/api-candidate   1/1     1            1           122m
+deployment.apps/redis           1/1     1            1           21h
+deployment.apps/ui              1/1     1            1           21h
+
+NAME                                       DESIRED   CURRENT   READY   AGE
+replicaset.apps/api-55cb64c88f             0         0         0       7m33s
+replicaset.apps/api-59dbf68bc              3         3         3       81m
+replicaset.apps/api-65544f85cd             0         0         0       127m
+replicaset.apps/api-8546d9457c             0         0         0       21h
+replicaset.apps/api-85899f7767             0         0         0       21h
+replicaset.apps/api-99486589b              0         0         0       136m
+replicaset.apps/api-candidate-66df79f559   0         0         0       122m
+replicaset.apps/api-candidate-68745f5bf7   0         0         0       59m
+replicaset.apps/api-candidate-795b59b6fd   1         1         1       81m
+replicaset.apps/redis-8488c6977f           1         1         1       21h
+replicaset.apps/ui-6c45b9cc88              0         0         0       21h
+replicaset.apps/ui-7f995f87cc              1         1         1       136m
+
+NAME                      READY   AGE
+statefulset.apps/chroma   1/1     21h
+
+NAME                                          REFERENCE        TARGETS              MINPODS   MAXPODS   REPLICAS   AGE
+horizontalpodautoscaler.autoscaling/api-hpa   Deployment/api   cpu: <unknown>/70%   3         8         3          21h
+
+NAME                    SCHEDULE    TIMEZONE   SUSPEND   ACTIVE   LAST SCHEDULE   AGE
+cronjob.batch/reindex   0 2 * * 0   <none>     False     0        <none>          21h
+
+NAME                                 STATUS     COMPLETIONS   DURATION   AGE
+job.batch/eval-suite                 Failed     0/1           126m       126m
+job.batch/eval-suite-after-batch-b   Running    0/1           19s        19s
+job.batch/eval-suite-candidate       Failed     0/1           38m        38m
+job.batch/indexer                    Complete   1/1           63s        136m
+job.batch/indexer-candidate          Complete   1/1           36s        123m
+job.batch/indexer-full-rebuild       Complete   1/1           24s        134m
+job.batch/ingest-batch-b             Complete   1/1           2m13s      2m50s
+job.batch/reindex-unchanged          Complete   1/1           16s        134m
+
+NAME                                         STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/chroma-data-chroma-0   Bound    pvc-cf863e6d-724d-4e87-bb61-3297bb4706c3   2Gi        RWO            standard       <unset>                 21h
+persistentvolumeclaim/corpus-pvc             Bound    pvc-ec4e86c6-ceb7-4fb8-8df6-799d64a0b0b5   1Gi        RWO            standard       <unset>                 21h
+persistentvolumeclaim/eval-results-pvc       Bound    pvc-2d3a4143-cb37-4b33-8d66-fbf099b9e8f5   1Gi        RWO            standard       <unset>                 21h
+persistentvolumeclaim/redis-data             Bound    pvc-0f619536-dbbd-4fb6-b815-5250b4b1c490   1Gi        RWO            standard       <unset>                 21h
+persistentvolumeclaim/traces-pvc             Bound    pvc-2a48912b-35a8-4b3a-b798-fefcd3a9a4d7   1Gi        RWO            standard       <unset>                 21h
+
+NAME                         DATA   AGE
+configmap/kube-root-ca.crt   1      21h
+configmap/rahbar-config      25     21h

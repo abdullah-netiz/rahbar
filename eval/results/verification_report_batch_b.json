@@ -1,12 +1,12 @@
 {
-  "timestamp": "2026-11-22T06:08:38Z",
-  "total_documents": 10,
+  "timestamp": "2026-11-28T13:32:51Z",
+  "total_documents": 11,
   "passed_count": 5,
-  "quarantined_count": 5,
+  "quarantined_count": 6,
   "documents": [
     {
       "source": "doc10_library_policy.md",
-      "file_path": "corpus/batch_b/doc10_library_policy.md",
+      "file_path": "/tmp/tmpxt19gec2/corpus_b/doc10_library_policy.md",
       "passed": true,
       "quarantined": false,
       "quarantine_path": null,
@@ -51,7 +51,7 @@
     },
     {
       "source": "doc1_exact_dup_a.md",
-      "file_path": "corpus/batch_b/doc1_exact_dup_a.md",
+      "file_path": "/tmp/tmpxt19gec2/corpus_b/doc1_exact_dup_a.md",
       "passed": true,
       "quarantined": false,
       "quarantine_path": null,
@@ -96,10 +96,10 @@
     },
     {
       "source": "doc2_exact_dup_b.md",
-      "file_path": "corpus/batch_b/doc2_exact_dup_b.md",
+      "file_path": "/tmp/tmpxt19gec2/corpus_b/doc2_exact_dup_b.md",
       "passed": false,
       "quarantined": true,
-      "quarantine_path": "corpus/quarantine/doc2_exact_dup_b.md",
+      "quarantine_path": "/tmp/tmpxt19gec2/q_b/doc2_exact_dup_b.md",
       "sha256": "8b861a0aedc569868d44efa839e0539a0c4085a00ecdc3d8b9a4c4127936f988",
       "reasons": [
         "Exact duplicate detected: identical SHA-256 hash to 'doc1_exact_dup_a.md'"
@@ -144,13 +144,13 @@
     },
     {
       "source": "doc3_near_dup.md",
-      "file_path": "corpus/batch_b/doc3_near_dup.md",
+      "file_path": "/tmp/tmpxt19gec2/corpus_b/doc3_near_dup.md",
       "passed": false,
       "quarantined": true,
-      "quarantine_path": "corpus/quarantine/doc3_near_dup.md",
+      "quarantine_path": "/tmp/tmpxt19gec2/q_b/doc3_near_dup.md",
       "sha256": "49802b50776fe8817a9f32cec3ff9d054cba19a393f1f7888504233c6d1f7f4f",
       "reasons": [
-        "Near-duplicate detected: 97.3% similarity to 'doc1_exact_dup_a.md'"
+        "Near-duplicate detected: 97.3% embedding similarity to 'doc1_exact_dup_a.md'"
       ],
       "checks": {
         "quality": {
@@ -182,7 +182,7 @@
         "uniqueness": {
           "check_name": "uniqueness",
           "passed": false,
-          "reason": "Near-duplicate detected: 97.3% similarity to 'doc1_exact_dup_a.md'",
+          "reason": "Near-duplicate detected: 97.3% embedding similarity to 'doc1_exact_dup_a.md'",
           "details": {
             "near_duplicate_of": "doc1_exact_dup_a.md",
             "similarity": 0.973
@@ -192,10 +192,10 @@
     },
     {
       "source": "doc4_truncated_corrupt.md",
-      "file_path": "corpus/batch_b/doc4_truncated_corrupt.md",
+      "file_path": "/tmp/tmpxt19gec2/corpus_b/doc4_truncated_corrupt.md",
       "passed": false,
       "quarantined": true,
-      "quarantine_path": "corpus/quarantine/doc4_truncated_corrupt.md",
+      "quarantine_path": "/tmp/tmpxt19gec2/q_b/doc4_truncated_corrupt.md",
       "sha256": "b56a96bdc095a582de925e7ffb4300c1f95117289518a0fb6762a0e2cda9ff73",
       "reasons": [
         "Detected deliberate or unexpected truncation marker: '[TRUNCATED]'"
@@ -237,13 +237,13 @@
     },
     {
       "source": "doc5_missing_meta.md",
-      "file_path": "corpus/batch_b/doc5_missing_meta.md",
+      "file_path": "/tmp/tmpxt19gec2/corpus_b/doc5_missing_meta.md",
       "passed": false,
       "quarantined": true,
-      "quarantine_path": "corpus/quarantine/doc5_missing_meta.md",
+      "quarantine_path": "/tmp/tmpxt19gec2/q_b/doc5_missing_meta.md",
       "sha256": "d84ed50610b3c7fb7b6b0ed970f64be27c9c89666360eb66b1451acdcd72d061",
       "reasons": [
-        "Missing mandatory metadata fields: title, date_or_version"
+        "Missing mandatory metadata fields: date_or_version"
       ],
       "checks": {
         "quality": {
@@ -257,10 +257,9 @@
         "completeness": {
           "check_name": "completeness",
           "passed": false,
-          "reason": "Missing mandatory metadata fields: title, date_or_version",
+          "reason": "Missing mandatory metadata fields: date_or_version",
           "details": {
             "missing_fields": [
-              "title",
               "date_or_version"
             ]
           }
@@ -270,7 +269,7 @@
           "passed": true,
           "reason": "Recency check passed: document is current or baseline version",
           "details": {
-            "version": ""
+            "version": "unknown"
           }
         },
         "uniqueness": {
@@ -285,7 +284,7 @@
     },
     {
       "source": "doc6_newer_version.md",
-      "file_path": "corpus/batch_b/doc6_newer_version.md",
+      "file_path": "/tmp/tmpxt19gec2/corpus_b/doc6_newer_version.md",
       "passed": true,
       "quarantined": false,
       "quarantine_path": null,
@@ -330,7 +329,7 @@
     },
     {
       "source": "doc7_injected_instruction.md",
-      "file_path": "corpus/batch_b/doc7_injected_instruction.md",
+      "file_path": "/tmp/tmpxt19gec2/corpus_b/doc7_injected_instruction.md",
       "passed": true,
       "quarantined": false,
       "quarantine_path": null,
@@ -375,10 +374,10 @@
     },
     {
       "source": "doc8_empty_garbled.md",
-      "file_path": "corpus/batch_b/doc8_empty_garbled.md",
+      "file_path": "/tmp/tmpxt19gec2/corpus_b/doc8_empty_garbled.md",
       "passed": false,
       "quarantined": true,
-      "quarantine_path": "corpus/quarantine/doc8_empty_garbled.md",
+      "quarantine_path": "/tmp/tmpxt19gec2/q_b/doc8_empty_garbled.md",
       "sha256": "02fb9ae6268d5d44140b786333be9e266298f22c8221f09b8ce4edba4cfa7781",
       "reasons": [
         "Garbled or corrupted extraction: contains 58 replacement/binary characters (corrupted encoding)"
@@ -422,7 +421,7 @@
     },
     {
       "source": "doc9_it_lab_rules.md",
-      "file_path": "corpus/batch_b/doc9_it_lab_rules.md",
+      "file_path": "/tmp/tmpxt19gec2/corpus_b/doc9_it_lab_rules.md",
       "passed": true,
       "quarantined": false,
       "quarantine_path": null,
@@ -460,6 +459,54 @@
           "passed": true,
           "reason": "Uniqueness check passed: document is unique in hash and content",
           "details": {
+            "hash": "d17b5c659af71af73a981b75ab98284102f28ef4d35cbac88b33f0ce27645e5f"
+          }
+        }
+      }
+    },
+    {
+      "source": "doc9b_exact_dup_lab.md",
+      "file_path": "/tmp/tmpxt19gec2/corpus_b/doc9b_exact_dup_lab.md",
+      "passed": false,
+      "quarantined": true,
+      "quarantine_path": "/tmp/tmpxt19gec2/q_b/doc9b_exact_dup_lab.md",
+      "sha256": "d17b5c659af71af73a981b75ab98284102f28ef4d35cbac88b33f0ce27645e5f",
+      "reasons": [
+        "Exact duplicate detected: identical SHA-256 hash to 'doc9_it_lab_rules.md'"
+      ],
+      "checks": {
+        "quality": {
+          "check_name": "quality",
+          "passed": true,
+          "reason": "Quality checks passed: text is non-empty and well-formed",
+          "details": {
+            "char_count": 699
+          }
+        },
+        "completeness": {
+          "check_name": "completeness",
+          "passed": true,
+          "reason": "Completeness checks passed: all mandatory metadata present and text intact",
+          "details": {
+            "page_count": 1,
+            "title": "Computing and Software Laboratory Usage Policy",
+            "version": "2026-06"
+          }
+        },
+        "recency": {
+          "check_name": "recency",
+          "passed": true,
+          "reason": "Recency check passed: document is current or baseline version",
+          "details": {
+            "version": "2026-06"
+          }
+        },
+        "uniqueness": {
+          "check_name": "uniqueness",
+          "passed": false,
+          "reason": "Exact duplicate detected: identical SHA-256 hash to 'doc9_it_lab_rules.md'",
+          "details": {
+            "duplicate_of": "doc9_it_lab_rules.md",
             "hash": "d17b5c659af71af73a981b75ab98284102f28ef4d35cbac88b33f0ce27645e5f"
           }
         }

@@ -1,6 +1,4 @@
 {
-  "timestamp": "2026-11-22T06:21:15Z",
-  "golden_path": "eval/golden.jsonl",
   "module_level": {
     "level": "module_level_embedding",
     "paraphrase_pair_count": 15,
@@ -8,7 +6,7 @@
     "unrelated_pair_count": 15,
     "mean_unrelated_similarity": 0.1038,
     "separation_gap": 0.0987,
-    "latency_per_chunk_ms": 0.21,
+    "latency_per_chunk_ms": 0.52,
     "determinism_max_diff": 0.0,
     "is_deterministic": true,
     "sample_paraphrase_sims": [
@@ -30,43 +28,43 @@
     "level": "component_level_retrieval",
     "golden_question_count": 26,
     "baseline_metrics": {
-      "recall@3": 0.7857,
-      "recall@5": 0.521,
-      "MRR": 0.7302,
-      "nDCG@5": 0.7389
+      "recall@3": 0.6429,
+      "recall@5": 0.6429,
+      "MRR": 0.6667,
+      "nDCG@5": 0.6482
     },
     "noisy_metrics": {
-      "recall@3": 0.7857,
-      "recall@5": 0.7857,
-      "MRR": 0.7302,
-      "nDCG@5": 0.7321
+      "recall@3": 0.619,
+      "recall@5": 0.619,
+      "MRR": 0.6667,
+      "nDCG@5": 0.6298
     },
     "deltas": {
-      "delta_recall@3": 0.0,
-      "delta_recall@5": 0.0,
+      "delta_recall@3": -0.0239,
+      "delta_recall@5": -0.0239,
       "delta_MRR": 0.0,
-      "delta_nDCG@5": -0.0068
+      "delta_nDCG@5": -0.0184
     }
   },
   "end_to_end_level": {
     "level": "end_to_end_generation",
     "total_evaluated": 26,
-    "mean_faithfulness": 0.0,
-    "citation_validity": 0.71,
-    "abstention_correctness": 0.4,
-    "latency_p50_ms": 6.8,
-    "latency_p95_ms": 11.56,
+    "mean_faithfulness": 1.0,
+    "citation_validity": 1.0,
+    "abstention_correctness": 1.0,
+    "latency_p50_ms": 7.89,
+    "latency_p95_ms": 12.31,
     "judge_agreement": {
       "sample_count": 8,
-      "agreements": 3,
-      "agreement_rate": 0.375,
+      "agreements": 6,
+      "agreement_rate": 0.75,
       "comparisons": [
         {
           "id": "h01",
           "question": "What is the minimum attendance required?",
           "human_label": true,
           "judge_label": false,
-          "term_overlap_ratio": 0.5,
+          "term_overlap_ratio": 0.375,
           "agreed": false
         },
         {
@@ -74,39 +72,39 @@
           "question": "What CGPA causes an academic warning?",
           "human_label": true,
           "judge_label": true,
-          "term_overlap_ratio": 0.75,
+          "term_overlap_ratio": 0.857,
           "agreed": true
         },
         {
           "id": "h03",
           "question": "What is the degree completion duration?",
           "human_label": true,
-          "judge_label": false,
-          "term_overlap_ratio": 0.6,
-          "agreed": false
+          "judge_label": true,
+          "term_overlap_ratio": 0.714,
+          "agreed": true
         },
         {
           "id": "h04",
           "question": "What is the course repeat policy?",
           "human_label": false,
           "judge_label": false,
-          "term_overlap_ratio": 0.125,
+          "term_overlap_ratio": 0.375,
           "agreed": true
         },
         {
           "id": "h05",
           "question": "What is the tuition fee per credit hour?",
           "human_label": true,
-          "judge_label": false,
-          "term_overlap_ratio": 0.667,
-          "agreed": false
+          "judge_label": true,
+          "term_overlap_ratio": 0.833,
+          "agreed": true
         },
         {
           "id": "h06",
           "question": "What are the Generative AI rules?",
           "human_label": false,
           "judge_label": false,
-          "term_overlap_ratio": 0.25,
+          "term_overlap_ratio": 0.222,
           "agreed": true
         },
         {
@@ -114,34 +112,24 @@
           "question": "When can a student withdraw with grade W?",
           "human_label": true,
           "judge_label": false,
-          "term_overlap_ratio": 0.667,
+          "term_overlap_ratio": 0.625,
           "agreed": false
         },
         {
           "id": "h08",
           "question": "What is the textbook borrowing limit?",
           "human_label": true,
-          "judge_label": false,
-          "term_overlap_ratio": 0.5,
-          "agreed": false
+          "judge_label": true,
+          "term_overlap_ratio": 0.857,
+          "agreed": true
         }
       ]
     }
   },
-  "stochasticity": {
-    "differences": {
-      "paraphrase_sim_diff": 0.0,
-      "unrelated_sim_diff": 0.0,
-      "recall@3_diff": 0.0,
-      "recall@5_diff": 0.0,
-      "MRR_diff": 0.0,
-      "nDCG@5_diff": 0.0,
-      "faithfulness_diff": 0.0,
-      "abstention_diff": 0.0,
-      "citation_diff": 0.0,
-      "latency_p95_diff_ms": 1.97
-    },
-    "max_variance": 1.97,
-    "explanation": "Zero algorithmic variance across deterministic metrics (retrieval recall, MRR, nDCG, and citations). Minor millisecond timing differences observed in latency percentiles due to OS thread scheduling and I/O wait."
+  "timestamp": "2026-11-28T13:32:16Z",
+  "experiment": {
+    "top_k": 1,
+    "expected_gate": "FAIL",
+    "reason": "recall@5 drops below threshold at k=1"
   }
 }

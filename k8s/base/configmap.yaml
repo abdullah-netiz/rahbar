@@ -7,6 +7,8 @@ data:
   RETRIEVER: "chroma"
   LLM_PROVIDER: "ollama-host"
   EMBED_MODEL: "nomic-embed-text"
+  # Exact embedding build (Ollama digest); written into every trace (D1/F3).
+  EMBED_MODEL_VERSION: "nomic-embed-text@0a109f422b47"
   CHROMA_HOST: "chroma"
   CHROMA_PORT: "8000"
   CHROMA_COLLECTION: "rahbar"
@@ -26,6 +28,6 @@ data:
   MAX_RECALL5_DROP: "0.02"
   MIN_RECALL5: "0.70"
   MIN_CITATION_VALIDITY: "0.95"
-  MIN_ABSTENTION: "0.15"
+  MIN_ABSTENTION: "0.40"   # = baseline abstention correctness (not lower than baseline)
   MAX_P95_LATENCY_MS: "150.0"
 

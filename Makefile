@@ -13,7 +13,7 @@ INGRESS_IP ?= $(shell minikube ip 2>/dev/null)
 HOST ?= rahbar.local
 
 .DEFAULT_GOAL := help
-.PHONY: help install test lint dev cluster images apply secret index ask fetch eval eval-fixtures check
+.PHONY: help install test lint dev cluster sync-eval images images-kind apply secret index ask fetch eval eval-fixtures check
 
 help: ## list the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-14s %s\n", $$1, $$2}'
@@ -40,13 +40,27 @@ cluster: ## start minikube with Calico, then enable metrics-server and ingress
 	minikube addons enable metrics-server
 	minikube addons enable ingress
 
-images: ## build the three images and load them into minikube (needs yours: Dockerfiles)
+sync-eval: ## copy eval/ (code, golden set, thresholds, committed baseline) into api/eval for the image
+	rm -rf api/eval
+	mkdir -p api/eval/results
+	cp eval/*.py eval/*.jsonl eval/*.yaml eval/*.json api/eval/
+	cp -r eval/fixtures api/eval/
+	cp eval/results/baseline_ragops.json api/eval/results/
+
+images: sync-eval ## build the three images and load them into minikube (needs yours: Dockerfiles)
 	docker build -t rahbar-api:$(TAG) api
 	docker build -t rahbar-indexer:$(TAG) indexer
 	docker build -t rahbar-ui:$(TAG) ui
 	minikube image load rahbar-api:$(TAG)
 	minikube image load rahbar-indexer:$(TAG)
 	minikube image load rahbar-ui:$(TAG)
+
+KIND_CLUSTER ?= rahbar-cluster
+images-kind: sync-eval ## build the three images and load them into the kind cluster
+	docker build -t rahbar-api:$(TAG) api
+	docker build -t rahbar-indexer:$(TAG) indexer
+	docker build -t rahbar-ui:$(TAG) ui
+	kind load docker-image rahbar-api:$(TAG) rahbar-indexer:$(TAG) rahbar-ui:$(TAG) --name $(KIND_CLUSTER)
 
 apply: ## apply the dev overlay (needs yours: manifests)
 	kubectl apply -k k8s/overlays/dev

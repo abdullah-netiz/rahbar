@@ -21,14 +21,17 @@ import time
 from pathlib import Path
 from typing import Any
 
-from eval.level1_embedding import run_level1_evaluation
-from eval.level2_retrieval import run_level2_evaluation
-from eval.level3_generation import run_level3_evaluation
-from eval.release_gate import evaluate_gate, load_json, load_thresholds, print_gate_report
-
+# The repo root (or /app in the container) must be on sys.path BEFORE the `eval.*`
+# imports: `python eval/run_ragops_eval.py` only puts eval/ itself on the path.
+# Do not let an import sorter move these imports above this block.
 BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
+
+from eval.level1_embedding import run_level1_evaluation  # noqa: E402
+from eval.level2_retrieval import run_level2_evaluation  # noqa: E402
+from eval.level3_generation import run_level3_evaluation  # noqa: E402
+from eval.release_gate import evaluate_gate, load_json, load_thresholds, print_gate_report  # noqa: E402
 
 
 def set_seed(seed: int = 42) -> None:
@@ -162,6 +165,10 @@ def main() -> int:
     )
     args = parser.parse_args()
 
+    # Windows consoles default to cp1252; the summary table uses non-ASCII symbols.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
     out_dir = Path(args.output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -211,10 +218,16 @@ def main() -> int:
         gate_path = args.gate if args.gate else "eval/gate_thresholds.yaml"
         thresholds = load_thresholds(gate_path)
         baseline_path = Path(args.baseline)
-        if baseline_path.exists():
-            baseline_data = load_json(baseline_path)
-        else:
-            baseline_data = final_payload
+        if not baseline_path.exists():
+            # Never fall back to comparing the candidate with itself: that makes every
+            # "may not drop against the baseline" rule pass by construction.
+            print(
+                f"[GATE ERROR] Baseline file not found: {baseline_path}. "
+                "Bake it into the image (make sync-eval) or pass --baseline.",
+                file=sys.stderr,
+            )
+            return 2
+        baseline_data = load_json(baseline_path)
 
         all_passed, checks = evaluate_gate(final_payload, baseline_data, thresholds)
         final_payload["release_gate"] = {

@@ -43,12 +43,14 @@ def run_verification(corpus_dir: str, output_report: str, quarantine_dir: str = 
     for path, doc_version, superseded in docs_info:
         meta_fm = _front_matter(path) if path.suffix.lower() == ".md" else {}
         title = _extract_title(path, meta_fm)
+        char_count = len(path.read_text(encoding="utf-8", errors="replace")) if path.suffix.lower() in {".md", ".txt", ".html", ".htm"} else 0
         meta = {
             "source": path.name,
             "title": title,
             "doc_version": doc_version,
             "superseded": superseded,
             "category": meta_fm.get("category", path.stem),
+            "char_count": char_count,
         }
         catalog[path.name] = meta
         doc_metas.append((path, doc_version, superseded, meta))

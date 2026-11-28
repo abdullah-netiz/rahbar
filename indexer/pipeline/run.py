@@ -162,32 +162,37 @@ def run_pipeline(settings: IndexerSettings, force_reindex: bool = False, verify_
             "doc_version": prev_info.get("doc_version", ""),
             "superseded": prev_info.get("superseded", False),
             "category": prev_info.get("category", Path(prev_src).stem),
+            "char_count": prev_info.get("char_count", 0),
         }
 
     doc_metas: list[tuple[Path, str, bool, dict[str, Any]]] = []
     for path, doc_version, superseded in discovered:
         meta_fm = _front_matter(path) if path.suffix.lower() == ".md" else {}
         title = _extract_title(path, meta_fm)
+        char_count = len(path.read_text(encoding="utf-8", errors="replace")) if path.suffix.lower() in {".md", ".txt", ".html", ".htm"} else 0
         meta = {
             "source": path.name,
             "title": title,
             "doc_version": doc_version,
             "superseded": superseded,
             "category": meta_fm.get("category", path.stem),
+            "char_count": char_count,
         }
         catalog[path.name] = meta
         doc_metas.append((path, doc_version, superseded, meta))
 
     # A2 Requirement: Archive superseded docs BEFORE verification moves quarantined files,
-    # and archive older existing documents superseded by a newer version in the incoming batch.
+    # and archive older existing documents superseded by a full newer edition in the incoming batch.
     for path, doc_version, superseded, meta in doc_metas:
         if not path.exists():
             continue
         cur_family = _normalize_doc_family(str(meta.get("category") or meta.get("title") or path.name))
+        cur_chars = int(meta.get("char_count") or 0)
         is_older_in_catalog = any(
             other_src != path.name
             and _normalize_doc_family(str(om.get("category") or om.get("title") or other_src)) == cur_family
             and str(om.get("doc_version", "")) > str(doc_version)
+            and (cur_chars == 0 or int(om.get("char_count") or 0) == 0 or int(om.get("char_count") or 0) >= 0.60 * cur_chars)
             for other_src, om in catalog.items()
         )
         if superseded or is_older_in_catalog:
@@ -271,6 +276,7 @@ def run_pipeline(settings: IndexerSettings, force_reindex: bool = False, verify_
             "source": doc.source,
             "title": meta.get("title", doc.source),
             "category": meta.get("category", path.stem),
+            "char_count": int(meta.get("char_count") or len(full_content)),
             "sha256": content_hash,
             "doc_version": doc.doc_version,
             "superseded": doc.superseded,

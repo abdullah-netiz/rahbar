@@ -231,6 +231,12 @@ def check_recency(doc: Document, metadata: dict[str, Any], corpus_catalog: dict[
         if any(c in other_candidates for c in candidates):
             other_version = str(other_meta.get("doc_version", ""))
             if other_version and current_version and other_version > current_version:
+                # A small amendment/errata (< 60% of current doc size) must not supersede
+                # and wipe out an entire multi-clause handbook.
+                cur_chars = int(metadata.get("char_count") or len(" ".join(p.text for p in doc.pages)) or 0)
+                other_chars = int(other_meta.get("char_count") or 0)
+                if cur_chars > 0 and other_chars > 0 and other_chars < 0.60 * cur_chars:
+                    continue
                 return CheckResult(
                     check_name="recency",
                     passed=False,
@@ -300,6 +306,8 @@ def check_uniqueness(
     doc_hash: str,
     seen_hashes: dict[str, str],
     seen_texts: dict[str, str],
+    seen_metas: dict[str, dict[str, Any]] | None = None,
+    current_meta: dict[str, Any] | None = None,
 ) -> CheckResult:
     """Check 4: uniqueness - exact duplicates by hash, near-duplicates by content similarity."""
     # 1. Exact duplicate check by SHA-256
@@ -312,8 +320,29 @@ def check_uniqueness(
             details={"duplicate_of": dupe_source, "hash": doc_hash},
         )
 
+    cur_meta = current_meta or {}
+    cur_ver = str(cur_meta.get("doc_version") or doc.doc_version or "")
+    cur_fams = {
+        _normalize_doc_family(str(v))
+        for v in (cur_meta.get("category"), cur_meta.get("title"), doc.source)
+        if v
+    } - {""}
+
     # 2. Near duplicate check by embedding cosine similarity (>= 0.92), fallback to token Jaccard
     for other_source, other_text in seen_texts.items():
+        if seen_metas and other_source in seen_metas:
+            om = seen_metas[other_source]
+            other_ver = str(om.get("doc_version") or "")
+            other_fams = {
+                _normalize_doc_family(str(v))
+                for v in (om.get("category"), om.get("title"), other_source)
+                if v
+            } - {""}
+            # Different editions of the same policy document (e.g. 2023 vs 2026) are version
+            # updates handled by check_recency, not near-duplicates.
+            if cur_ver and other_ver and cur_ver != other_ver and (cur_fams & other_fams):
+                continue
+
         similarity = _embedding_similarity(full_text, other_text)
         if similarity >= 0.92:
             return CheckResult(
@@ -339,6 +368,7 @@ class DocumentVerifier:
         self.quarantine_dir.mkdir(parents=True, exist_ok=True)
         self.seen_hashes: dict[str, str] = {}  # hash -> source
         self.seen_texts: dict[str, str] = {}   # source -> full_text
+        self.seen_metas: dict[str, dict[str, Any]] = {}
 
     def verify(
         self,
@@ -356,7 +386,15 @@ class DocumentVerifier:
         r_quality = check_quality(doc, full_text)
         r_completeness = check_completeness(doc, full_text, metadata)
         r_recency = check_recency(doc, metadata, corpus_catalog)
-        r_uniqueness = check_uniqueness(doc, full_text, doc_hash, self.seen_hashes, self.seen_texts)
+        r_uniqueness = check_uniqueness(
+            doc,
+            full_text,
+            doc_hash,
+            self.seen_hashes,
+            self.seen_texts,
+            seen_metas=self.seen_metas,
+            current_meta=metadata,
+        )
 
         checks = {
             "quality": r_quality,
@@ -377,11 +415,14 @@ class DocumentVerifier:
                 shutil.move(str(file_path_obj), quarantine_target)
                 quarantined = True
 
-        # Register in seen pools regardless of pass/fail so subsequent exact/near dupes are caught
-        if doc_hash not in self.seen_hashes:
-            self.seen_hashes[doc_hash] = doc.source
-        if doc.source not in self.seen_texts and full_text.strip():
-            self.seen_texts[doc.source] = full_text
+        # Only register valid, current (non-superseded, well-formed) documents in the seen
+        # pool so quarantined/superseded editions (e.g. 2023) never poison newer editions (2026).
+        if r_quality.passed and r_completeness.passed and r_recency.passed:
+            if doc_hash not in self.seen_hashes:
+                self.seen_hashes[doc_hash] = doc.source
+            if doc.source not in self.seen_texts and full_text.strip():
+                self.seen_texts[doc.source] = full_text
+                self.seen_metas[doc.source] = metadata
 
         return DocumentVerification(
             source=doc.source,

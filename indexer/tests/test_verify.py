@@ -109,3 +109,48 @@ def test_document_verifier_moves_file_to_quarantine(tmp_path: Path) -> None:
     assert res.quarantined is True
     assert (quarantine / "bad.md").exists()
     assert not bad_file.exists()
+
+
+def test_small_amendment_does_not_supersede_full_handbook() -> None:
+    handbook_text = "Clause 1.21 Attendance ... " + ("detail " * 400)
+    amendment_text = "Clause 1.21 Updated attendance 85%."
+    handbook = Document(source="Academic_Rules_Handbook_2026.md", doc_version="2026-06", superseded=False, pages=[Page("Academic_Rules_Handbook_2026.md", 1, handbook_text)])
+    catalog = {
+        "Academic_Rules_Handbook_2026.md": {"title": "Academic Rules Handbook", "category": "Academic Rules Handbook", "doc_version": "2026-06", "char_count": len(handbook_text)},
+        "doc6_newer_version.md": {"title": "Academic Rules Handbook", "category": "Academic Rules Handbook", "doc_version": "2027-06", "char_count": len(amendment_text)},
+    }
+    res = check_recency(handbook, catalog["Academic_Rules_Handbook_2026.md"], catalog)
+    assert res.passed is True
+
+
+def test_superseded_2023_does_not_quarantine_2026_as_near_duplicate(tmp_path: Path, monkeypatch: object) -> None:
+    import pipeline.verify as verify_mod
+
+    # Simulate Ollama returning high similarity (>= 0.92) between 2023 and 2026 editions
+    monkeypatch.setattr(verify_mod, "_embedding_similarity", lambda a, b: 0.96)  # type: ignore[attr-defined]
+
+    quarantine = tmp_path / "quarantine"
+    corpus_dir = tmp_path / "corpus"
+    quarantine.mkdir()
+    corpus_dir.mkdir()
+
+    f23 = corpus_dir / "academic-rules-2023.md"
+    f26 = corpus_dir / "academic-rules-2026.md"
+    f23.write_text("Academic Rules 2023 attendance 75%")
+    f26.write_text("Academic Rules 2026 attendance 80%")
+
+    doc23 = Document(source="academic-rules-2023.md", doc_version="2023", superseded=True, pages=[Page("academic-rules-2023.md", 1, "Academic Rules 2023 attendance 75%.")])
+    doc26 = Document(source="academic-rules-2026.md", doc_version="2026", superseded=False, pages=[Page("academic-rules-2026.md", 1, "Academic Rules 2026 attendance 80%.")])
+
+    catalog = {
+        "academic-rules-2023.md": {"title": "Academic Rules", "category": "academic-rules-2023", "doc_version": "2023", "superseded": True, "char_count": 300},
+        "academic-rules-2026.md": {"title": "Academic Rules", "category": "academic-rules-2026", "doc_version": "2026", "superseded": False, "char_count": 350},
+    }
+
+    verifier = DocumentVerifier(quarantine_dir=quarantine)
+    res23 = verifier.verify(doc23, f23, catalog["academic-rules-2023.md"], catalog, do_quarantine=True)
+    res26 = verifier.verify(doc26, f26, catalog["academic-rules-2026.md"], catalog, do_quarantine=True)
+
+    assert res23.passed is False
+    assert res26.passed is True
+    assert f26.exists()

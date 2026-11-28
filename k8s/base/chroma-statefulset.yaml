@@ -42,13 +42,15 @@ spec:
               value: "/data"
             - name: ANONYMIZED_TELEMETRY
               value: "FALSE"
+          # F5, measured during a live eval run (docs/evidence/a3/F5_*): CPU mean 45m,
+          # peak 491m; memory peak 1023 MiB, i.e. at the old 1Gi limit (8 restarts).
           resources:
             requests:
               cpu: 100m
-              memory: 256Mi
-            limits:
-              cpu: 500m
               memory: 1Gi
+            limits:
+              cpu: 1000m
+              memory: 2Gi
           startupProbe:
             httpGet:
               path: /api/v2/heartbeat

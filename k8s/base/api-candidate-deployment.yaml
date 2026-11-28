@@ -65,12 +65,13 @@ spec:
                   name: rahbar-secret
                   key: LLM_API_KEY
                   optional: true
+          # F5: same measured profile as the live API (peak 527m CPU, 363 MiB).
           resources:
             requests:
               cpu: 100m
-              memory: 256Mi
+              memory: 512Mi
             limits:
-              cpu: 500m
+              cpu: 1000m
               memory: 1Gi
           startupProbe:
             httpGet:

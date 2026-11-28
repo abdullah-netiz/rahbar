@@ -47,9 +47,13 @@ spec:
           env:
             - name: CHROMA_COLLECTION
               value: "rahbar-candidate"
-            # The C1 indexing-time change goes here (chunk size or overlap), e.g.:
-            # - name: CHUNK_SIZE
-            #   value: "200"
+            # C1 change under test: chunk size 400 -> 40 words, overlap 50 -> 10.
+            # (Sections in this corpus are at most ~60 words, so any size above that
+            # produces the same chunks as the baseline; 40 actually splits sections.)
+            - name: CHUNK_SIZE
+              value: "40"
+            - name: CHUNK_OVERLAP
+              value: "10"
           resources:
             requests:
               cpu: 200m

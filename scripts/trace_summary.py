@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -67,7 +68,7 @@ def load_traces(path: Path | None, window_seconds: float = 0.0) -> list[dict[str
                 continue
             try:
                 data = json.loads(line)
-                if "trace_id" in data:
+                if "trace_id" in data and "retrieved_chunks" in data:  # trace lines only, not warnings
                     records.append(data)
             except json.JSONDecodeError:
                 continue
@@ -145,6 +146,12 @@ def compute_summary(records: list[dict[str, Any]], window_seconds: float = 0.0) 
         "abstentions": abstentions,
         "abstention_rate": round(abstentions / total, 4),
         "injections_flagged": injections,
+        # How many queries were embedded by the pinned model vs. the hash fallback.
+        "embed_backends": {
+            b: sum(1 for r in records if r.get("embed_backend", "unknown") == b)
+            for b in sorted({r.get("embed_backend", "unknown") for r in records})
+        },
+        "collections": sorted({str(r.get("collection")) for r in records}),
         "top1_similarity": {
             "count": len(top1_scores),
             "min": round(min(top1_scores), 4) if top1_scores else 0.0,
@@ -172,6 +179,8 @@ def print_report(summary: dict[str, Any]) -> None:
     print(f"Cache Hit Rate:         {summary.get('cache_hit_rate', 0.0) * 100:.2f}% ({summary.get('cache_hits', 0)} / {total})")
     print(f"Abstention Rate:        {summary.get('abstention_rate', 0.0) * 100:.2f}% ({summary.get('abstentions', 0)} / {total})")
     print(f"Injection Attempts:     {summary.get('injections_flagged', 0)} flagged")
+    print(f"Embedding Backends:     {summary.get('embed_backends', {})}")
+    print(f"Collections Seen:       {summary.get('collections', [])}")
     print("-" * 68)
 
     t1 = summary.get("top1_similarity", {})
@@ -191,6 +200,8 @@ def print_report(summary: dict[str, Any]) -> None:
 
 
 def main() -> None:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description="Summarize query traces over a time window (Part D3).")
     parser.add_argument("--file", type=Path, default=None, help="Path to traces.jsonl file.")
     parser.add_argument("--window", type=float, default=0.0, help="Time window in seconds (e.g. 3600 for 1 hour). 0 = all.")

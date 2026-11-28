@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Trace lookup tool (Part D2).
 
-Takes a trace_id and prints the exact context, parameters, and prompt hash
-that produced that answer. Can read from traces.jsonl or from piped stdin.
+Takes a trace_id and prints the exact context and prompt that produced that
+answer: the retrieved chunks with document versions, the filter, the model and
+parameters, and the full user message sent with the system prompt.
+Reads traces/traces.jsonl, or `kubectl logs` piped in with --stdin.
 """
 
 from __future__ import annotations
@@ -23,7 +25,7 @@ def _iter_records(source_file: Path | None, use_stdin: bool = False) -> Iterable
                 continue
             try:
                 data = json.loads(line)
-                if "trace_id" in data:
+                if "trace_id" in data and "retrieved_chunks" in data:  # trace lines only, not warnings
                     yield data
             except json.JSONDecodeError:
                 continue
@@ -48,7 +50,7 @@ def _iter_records(source_file: Path | None, use_stdin: bool = False) -> Iterable
                     continue
                 try:
                     data = json.loads(line)
-                    if "trace_id" in data:
+                    if "trace_id" in data and "retrieved_chunks" in data:  # trace lines only, not warnings
                         yield data
                 except json.JSONDecodeError:
                     continue
@@ -63,7 +65,15 @@ def format_trace(trace: dict[str, Any]) -> str:
     embed_model = trace.get("embed_model", "-")
     embed_ver = trace.get("embed_model_version", "-")
     collection = trace.get("collection", "-")
-    p_hash = trace.get("prompt_hash", "None (cache hit or omitted)")
+    p_hash = trace.get("prompt_hash") or "None (model not called)"
+    embed_backend = trace.get("embed_backend", "-")
+    retriever = trace.get("retriever", "-")
+    outcome = trace.get("outcome", "-")
+    g_details = trace.get("guardrail_details", {})
+    llm_params = trace.get("llm_params", {})
+    template = trace.get("prompt_template", "-")
+    sys_hash = trace.get("system_prompt_sha256", "-")
+    user_msg = trace.get("prompt_user_message")
     llm_model = trace.get("llm_model", "-")
     temp = trace.get("temperature", "-")
     guardrail = trace.get("guardrail_action") or "None (Clean)"
@@ -86,10 +96,11 @@ def format_trace(trace: dict[str, Any]) -> str:
     if rewritten:
         lines.append(f"Rewritten Query:  {rewritten}")
     lines.extend([
-        f"Collection:       {collection} (Embed Model: {embed_model} [{embed_ver}])",
-        f"LLM Model:        {llm_model} (Temperature: {temp})",
-        f"Prompt Hash:      {p_hash}",
-        f"Guardrail Action: {guardrail}",
+        f"Collection:       {collection} (retriever: {retriever})",
+        f"Embedding:        {embed_model} [version {embed_ver}] via {embed_backend}",
+        f"LLM Model:        {llm_model} (Temperature: {temp}) params={json.dumps(llm_params)}",
+        f"Outcome:          {outcome}",
+        f"Guardrail Action: {guardrail}  details={json.dumps(g_details)}",
         f"Cache Hit:        {cache_hit}",
         f"Filters Applied:  {json.dumps(filters)}",
         "-" * 68,
@@ -104,7 +115,24 @@ def format_trace(trace: dict[str, Any]) -> str:
             doc = ch.get("doc_id", "-")
             ver = ch.get("doc_version", "-")
             score = ch.get("score", 0.0)
-            lines.append(f"  [{idx}] chunk={cid:<18} | doc={doc} (v:{ver}) | score={score:.4f}")
+            flags = []
+            if ch.get("superseded"):
+                flags.append("SUPERSEDED")
+            if ch.get("dropped_by_guardrail"):
+                flags.append("DROPPED BY GUARDRAIL")
+            flag_str = f" [{', '.join(flags)}]" if flags else ""
+            lines.append(f"  [{idx}] chunk={cid} | doc={doc} (v:{ver}) | score={score:.4f}{flag_str}")
+
+    lines.extend([
+        "-" * 68,
+        f"Prompt Template:  {template}  (system prompt sha256: {sys_hash})",
+        f"Prompt Hash:      {p_hash}",
+        "Exact user message sent to the model (with the system prompt above):",
+    ])
+    if user_msg:
+        lines.extend("  | " + ln for ln in user_msg.splitlines())
+    else:
+        lines.append("  (model was not called: cache hit or abstention before generation)")
 
     lines.extend([
         "-" * 68,
@@ -137,6 +165,9 @@ def format_trace(trace: dict[str, Any]) -> str:
 
 
 def main() -> None:
+    # Windows consoles default to cp1252; never crash on a non-ASCII answer.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description="Look up a trace record by trace_id (Part D2).")
     parser.add_argument("trace_id", help="The trace_id (or prefix) to search for.")
     parser.add_argument("--file", type=Path, default=None, help="Path to traces.jsonl file.")

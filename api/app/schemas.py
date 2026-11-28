@@ -28,6 +28,10 @@ class Passage(BaseModel):
     section: str
     page: int | None = None
     score: float = Field(description="Similarity, higher is closer (1 - cosine distance).")
+    # Optional provenance carried into the trace record (Part D1). Optional so that
+    # existing callers, the UI and the eval scripts are unaffected.
+    doc_version: str | None = None
+    superseded: bool | None = None
 
 
 class Citation(BaseModel):

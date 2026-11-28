@@ -34,6 +34,9 @@ class Settings:
 
     # The embedding pin (section 4.4). The indexer reads the same ConfigMap key.
     embed_model: str = "nomic-embed-text"
+    # The exact build of the embedding model (e.g. the Ollama digest), written into
+    # every trace so a rollback is visible (Part D1 / F3).
+    embed_model_version: str = "unknown"
 
     # Vector store
     chroma_host: str = "chroma"
@@ -65,6 +68,7 @@ def get_settings() -> Settings:
         retriever=os.environ.get("RETRIEVER", "stub"),
         llm_provider=os.environ.get("LLM_PROVIDER", "stub"),
         embed_model=os.environ.get("EMBED_MODEL", "nomic-embed-text"),
+        embed_model_version=os.environ.get("EMBED_MODEL_VERSION", "unknown"),
         chroma_host=os.environ.get("CHROMA_HOST", "chroma"),
         chroma_port=_int("CHROMA_PORT", 8000),
         collection=os.environ.get("CHROMA_COLLECTION", "rahbar"),

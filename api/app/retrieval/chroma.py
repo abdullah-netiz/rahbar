@@ -47,17 +47,44 @@ def _deterministic_fallback_embed(text: str, dim: int = 768) -> list[float]:
     return [v / norm for v in vec]
 
 
+# Which embedding backend produced a vector. Written into the trace (Part D1) so a
+# silent fallback to the hash embedding can never pass itself off as the pinned model.
+EMBED_BACKEND_OLLAMA = "ollama"
+EMBED_BACKEND_FALLBACK = "fallback-hash"
+EMBED_BACKEND_STUB = "stub-hash"
+
+_OLDER_VERSION_RE = re.compile(r"\b(2023|old|older|previous|superseded|former|repealed|earlier)\b", re.IGNORECASE)
+
+
+def superseded_filter(question: str) -> dict[str, Any] | None:
+    """The metadata filter the retriever applies (section 3.2, failure mode E).
+
+    Superseded documents are excluded unless the user explicitly asks about an older
+    version. A function of its own so the trace records the filter that was really used.
+    """
+    if _OLDER_VERSION_RE.search(question):
+        return None
+    return {"superseded": False}
+
+
 def embed_query(query: str, settings: Settings) -> list[float]:
     """Embed query with settings.embed_model, matching the indexer's embeddings."""
+    return embed_query_traced(query, settings)[0]
+
+
+def embed_query_traced(query: str, settings: Settings) -> tuple[list[float], str]:
+    """Embed the query and report which backend produced the vector."""
     import os
 
     # In stub/offline mode, return deterministic semantic embedding immediately
     if os.environ.get("RETRIEVER") == "stub" or os.environ.get("LLM_PROVIDER") == "stub":
-        return _deterministic_fallback_embed(query)
+        return _deterministic_fallback_embed(query), EMBED_BACKEND_STUB
 
     embed_model = settings.embed_model
     try:
-        with httpx.Client(timeout=2.0) as client:
+        # 10 s, not 2 s: the first call after Ollama starts loads the model, and a short
+        # timeout silently pushed real queries onto the hash fallback.
+        with httpx.Client(timeout=10.0) as client:
             res = client.post(
                 f"{settings.ollama_url.rstrip('/')}/api/embed",
                 json={"model": embed_model, "input": [query]},
@@ -66,7 +93,7 @@ def embed_query(query: str, settings: Settings) -> list[float]:
                 data = res.json()
                 embeddings = data.get("embeddings", [])
                 if embeddings and len(embeddings) > 0:
-                    return embeddings[0]
+                    return embeddings[0], EMBED_BACKEND_OLLAMA
             elif res.status_code == 404:
                 r = client.post(
                     f"{settings.ollama_url.rstrip('/')}/api/embeddings",
@@ -75,11 +102,11 @@ def embed_query(query: str, settings: Settings) -> list[float]:
                 if r.status_code == 200:
                     emb = r.json().get("embedding", [])
                     if emb:
-                        return emb
+                        return emb, EMBED_BACKEND_OLLAMA
     except Exception as exc:
-        log.debug("Ollama embedding call failed; using deterministic fallback: %s", exc)
+        log.warning("Ollama embedding call failed; using deterministic fallback: %s", exc)
 
-    return _deterministic_fallback_embed(query, dim=768)
+    return _deterministic_fallback_embed(query, dim=768), EMBED_BACKEND_FALLBACK
 
 
 class ChromaRetriever:
@@ -97,23 +124,25 @@ class ChromaRetriever:
         )
 
     def _get_collection(self) -> Any:
+        # Read only: the API never creates collections. The indexer Job is the only
+        # writer to the vector store (Part F2).
         try:
             return self.client.get_collection(name=self.settings.collection)
-        except Exception:
-            return self.client.get_or_create_collection(name=self.settings.collection)
+        except Exception as exc:
+            log.warning("Chroma collection '%s' not found: %s", self.settings.collection, exc)
+            return None
 
     def retrieve(self, question: str, k: int) -> list[Passage]:
         """Embeds question, applies superseded filter, and retrieves top-k chunks."""
         with RETRIEVAL_LATENCY.time():
             collection = self._get_collection()
+            if collection is None:
+                return []
             query_vector = embed_query(question, self.settings)
 
             # Metadata filtering (section 3.2): exclude superseded documents unless user explicitly asks
             # about older versions or superseded policies (failure mode E)
-            asking_older = bool(
-                re.search(r"\b(2023|old|older|previous|superseded|former|repealed|earlier)\b", question, re.IGNORECASE)
-            )
-            where_filter = None if asking_older else {"superseded": False}
+            where_filter = superseded_filter(question)
 
             total_count = collection.count()
             if total_count == 0:
@@ -170,6 +199,8 @@ class ChromaRetriever:
                         section=str(meta.get("section", "")),
                         page=meta.get("page"),
                         score=similarity,
+                        doc_version=str(meta["doc_version"]) if meta.get("doc_version") is not None else None,
+                        superseded=bool(meta["superseded"]) if meta.get("superseded") is not None else None,
                     )
                 )
 

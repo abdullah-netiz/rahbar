@@ -54,10 +54,9 @@ def readyz(request: Request, response: Response) -> dict[str, Any]:
             port=settings.chroma_port,
             settings=ChromaSettings(anonymized_telemetry=False),
         )
-        try:
-            collection = chroma_client.get_collection(name=settings.collection)
-        except Exception:
-            collection = chroma_client.get_or_create_collection(name=settings.collection)
+        # Read only: a missing collection means "not ready", never "create it" (Part F2:
+        # the indexer Job is the only writer to the vector store).
+        collection = chroma_client.get_collection(name=settings.collection)
         coll_count = collection.count()
 
         if coll_count == 0:

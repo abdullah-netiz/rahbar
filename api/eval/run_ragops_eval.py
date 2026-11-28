@@ -160,13 +160,18 @@ def main() -> int:
     )
     parser.add_argument(
         "--baseline",
-        default="eval/results/baseline_ragops.json",
-        help="Path to baseline evaluation JSON",
+        default=os.environ.get("EVAL_BASELINE", "eval/results/baseline_ragops.json"),
+        help="Path to baseline evaluation JSON (env EVAL_BASELINE)",
     )
     parser.add_argument(
         "--enforce-gate",
         action="store_true",
         help="Enforce release gate checks (exit non-zero on failure)",
+    )
+    parser.add_argument(
+        "--single-run",
+        action="store_true",
+        help="Run the suite once (skip the stochasticity re-run); for candidate/gate Jobs",
     )
     parser.add_argument(
         "--api-url",
@@ -189,14 +194,18 @@ def main() -> int:
     run1 = execute_full_suite(golden_path=args.golden, api_url=args.api_url)
 
     # Run 2: Fixed seed 42 (stochasticity verification)
-    set_seed(42)
-    run2 = execute_full_suite(golden_path=args.golden, api_url=args.api_url)
-
-    stochasticity_analysis = compare_stochasticity(run1, run2)
+    if args.single_run:
+        stochasticity_analysis: dict[str, Any] = {"skipped": True, "reason": "--single-run"}
+    else:
+        set_seed(42)
+        run2 = execute_full_suite(golden_path=args.golden, api_url=args.api_url)
+        stochasticity_analysis = compare_stochasticity(run1, run2)
 
     final_payload = {
         "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "golden_path": args.golden,
+        "api_url": args.api_url,
+        "mode": "live" if args.api_url else "stub",
         **run1,
         "stochasticity": stochasticity_analysis,
     }

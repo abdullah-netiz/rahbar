@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Request
+from pydantic import BaseModel, Field
 
-from ..schemas import AskRequest, AskResponse
+from ..schemas import AskRequest, AskResponse, Passage
 from ..services.answer import answer_question
 
 router = APIRouter(prefix="/api")
@@ -43,3 +44,19 @@ def ask(body: AskRequest, request: Request) -> AskResponse:
         state.settings,
         is_followup=body.is_followup,
     )
+
+
+class RetrieveRequest(BaseModel):
+    question: str = Field(min_length=3, max_length=500)
+    # None = the deployment's own TOP_K, so a top-k candidate is evaluated as deployed.
+    k: int | None = Field(default=None, ge=1, le=20)
+
+
+@router.post("/retrieve", response_model=list[Passage])
+def retrieve(body: RetrieveRequest, request: Request) -> list[Passage]:
+    """Retrieval only, no generation: the component-level eval (Part B, Level 2) calls
+    this on the live or the candidate Deployment, so it scores that deployment's real
+    retriever and collection without waiting for the LLM. Read only."""
+    state = request.app.state
+    k = body.k or state.settings.top_k
+    return state.retriever.retrieve(body.question.strip(), k=k)

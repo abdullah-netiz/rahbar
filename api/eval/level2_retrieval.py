@@ -80,7 +80,9 @@ def evaluate_retrieval_metrics(
     k_max: int = 5,
 ) -> dict[str, float]:
     """Calculate recall@3, recall@5, MRR, and nDCG@5 across answerable questions."""
-    effective_k = min(k_max, max(1, int(os.environ.get("TOP_K", str(k_max)))))
+    # Offline only: simulate a top-k change by truncation. A live deployment applies its
+    # own TOP_K server side, so EVAL_SIMULATE_TOP_K is ignored there.
+    effective_k = min(k_max, max(1, int(os.environ.get("EVAL_SIMULATE_TOP_K", os.environ.get("TOP_K", str(k_max))))))
     recalls_at_3: list[float] = []
     recalls_at_5: list[float] = []
     reciprocal_ranks: list[float] = []
@@ -186,16 +188,18 @@ def run_level2_evaluation(
             retrieve_base = effective_url.rstrip("/")
 
             def _api_retrieve(q: str, k: int = 5) -> list[Passage]:
+                # /api/retrieve runs the deployment's real retriever without the LLM, so a
+                # retrieval metric never waits for (or times out on) generation.
+                # No "k": the deployment retrieves with its own TOP_K (the C1 change under test).
                 body = json.dumps({"question": q}).encode("utf-8")
                 req = urllib.request.Request(
-                    f"{retrieve_base}/api/ask",
+                    f"{retrieve_base}/api/retrieve",
                     data=body,
                     headers={"Content-Type": "application/json"},
                 )
                 try:
-                    with urllib.request.urlopen(req, timeout=60) as resp:  # noqa: S310
-                        data = json.loads(resp.read())
-                    refs = data.get("retrieved", []) or data.get("citations", [])
+                    with urllib.request.urlopen(req, timeout=120) as resp:  # noqa: S310
+                        refs = json.loads(resp.read())
                     return [
                         Passage(
                             chunk_id=c.get("chunk_id", f"api-{idx}"),
@@ -264,6 +268,8 @@ def run_level2_evaluation(
     return {
         "level": "component_level_retrieval",
         "golden_question_count": len(questions),
+        "mode": "live" if (api_url or os.environ.get("API_URL")) else ("chroma" if os.environ.get("CHROMA_HOST") else "stub"),
+        "api_url": api_url or os.environ.get("API_URL"),
         "baseline_metrics": clean_metrics,
         "noisy_metrics": noisy_metrics,
         "deltas": deltas,

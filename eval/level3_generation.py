@@ -196,6 +196,7 @@ def run_level3_evaluation(
     questions = [json.loads(line) for line in p.read_text(encoding="utf-8").splitlines() if line.strip()]
 
     latencies: list[float] = []
+    request_errors: list[str] = []  # failed live requests: reported, never scored as abstentions
     faithfulness_scores: list[float] = []
     citation_validities: list[float] = []
     abstention_results: list[bool] = []
@@ -255,17 +256,21 @@ def run_level3_evaluation(
             ask_base = effective_url.rstrip("/")
 
             def _live_ask(query: str) -> dict[str, Any]:
-                body = json.dumps({"question": query}).encode("utf-8")
+                # is_followup=True makes the API skip the semantic cache, so every eval
+                # request (and the second stochasticity run) exercises the full pipeline.
+                body = json.dumps({"question": query, "is_followup": True}).encode("utf-8")
                 req = urllib.request.Request(
                     f"{ask_base}/api/ask",
                     data=body,
                     headers={"Content-Type": "application/json"},
                 )
                 try:
-                    with urllib.request.urlopen(req, timeout=120) as resp:  # noqa: S310
+                    # CPU-only Ollama needs 30-60 s per grounded answer.
+                    with urllib.request.urlopen(req, timeout=600) as resp:  # noqa: S310
                         return json.loads(resp.read())
-                except (urllib.error.URLError, OSError):
-                    return {"answer": "", "answered_from_context": False, "citations": [], "retrieved": []}
+                except (urllib.error.URLError, OSError) as exc:
+                    request_errors.append(f"{query[:60]}: {exc}")
+                    return {"answer": "", "answered_from_context": None, "citations": [], "retrieved": []}
 
             for q in questions:
                 _process_question(q, _live_ask)
@@ -303,6 +308,9 @@ def run_level3_evaluation(
         "latency_p50_ms": round(p50_latency, 2),
         "latency_p95_ms": round(p95_latency, 2),
         "judge_agreement": judge_data,
+        "mode": "live" if (api_url or os.environ.get("API_URL")) else ("custom" if ask_fn else "stub"),
+        "api_url": api_url or os.environ.get("API_URL"),
+        "request_errors": request_errors,
     }
 
 

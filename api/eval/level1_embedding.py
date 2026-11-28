@@ -164,6 +164,10 @@ UNRELATED_PAIRS: list[tuple[str, str]] = [
 ]
 
 
+# Which embedder default_embed_fn actually used; written into the Level 1 result.
+LAST_EMBED_BACKEND = "unknown"
+
+
 def default_embed_fn(texts: list[str]) -> list[list[float]]:
     """Embedding function: tries Ollama nomic-embed-text, then sentence-transformers, then hash fallback.
 
@@ -172,7 +176,11 @@ def default_embed_fn(texts: list[str]) -> list[list[float]]:
     metric reflects the real model.  When Ollama is offline (CI without GPU) we fall back to
     all-MiniLM-L6-v2 so the test suite still passes.
     """
-    ollama_host = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
+    global LAST_EMBED_BACKEND
+    # OLLAMA_URL is the pipeline's own setting (ConfigMap). OLLAMA_HOST is Ollama's server
+    # bind variable (often "0.0.0.0"), so only use it when it is a full URL.
+    _host = os.environ.get("OLLAMA_HOST", "")
+    ollama_host = os.environ.get("OLLAMA_URL") or (_host if _host.startswith("http") else "http://localhost:11434")
     url = f"{ollama_host}/api/embeddings"
 
     def _ollama_embed(text: str) -> list[float] | None:
@@ -195,6 +203,7 @@ def default_embed_fn(texts: list[str]) -> list[list[float]]:
         for v in results:
             norm_val = _norm(v)
             normed.append([x / norm_val for x in v] if norm_val > 0 else v)
+        LAST_EMBED_BACKEND = "ollama:nomic-embed-text"
         return normed
 
     # Fallback: sentence-transformers (all-MiniLM-L6-v2)
@@ -202,11 +211,13 @@ def default_embed_fn(texts: list[str]) -> list[list[float]]:
         from sentence_transformers import SentenceTransformer
 
         model = SentenceTransformer("all-MiniLM-L6-v2")
+        LAST_EMBED_BACKEND = "sentence-transformers:all-MiniLM-L6-v2 (fallback)"
         return [v.tolist() for v in model.encode(texts, normalize_embeddings=True)]
     except Exception:
         pass
 
     # Last resort: deterministic hash projection (CI offline)
+    LAST_EMBED_BACKEND = "md5-hash (offline fallback)"
     vectors = []
     for t in texts:
         vec = [0.0] * 384
@@ -270,6 +281,7 @@ def run_level1_evaluation(embed_fn: Callable[[list[str]], list[list[float]]] | N
 
     return {
         "level": "module_level_embedding",
+        "embed_backend": LAST_EMBED_BACKEND if embed_fn is default_embed_fn else "custom",
         "paraphrase_pair_count": len(PARAPHRASE_PAIRS),
         "mean_paraphrase_similarity": round(mean_para_sim, 4),
         "unrelated_pair_count": len(UNRELATED_PAIRS),

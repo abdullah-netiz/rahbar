@@ -13,10 +13,11 @@ release_gate:
   #    Not lower than the baseline (assignment C2); the spec's correct behaviour is to abstain.
   min_abstention_correctness: 1.0
 
-  # 4. Latency SLA: p95 must remain under the stub-measured ceiling.
-  #    Stub TestClient p95 ~ 15 ms; real Ollama calls will be seconds.
-  #    Set to 30 000 ms (30 s) for real-pipeline runs; CI stub mode is well under this.
-  max_p95_latency_ms: 30000.0
+  # 4. Latency SLA, from the live baseline (eval/results/live/, CPU-only Ollama,
+  #    llama3.2:3b): p50 40.6 s, p95 62.9 s, run-to-run p95 difference 3.3 s.
+  #    90 s = baseline p95 + ~40% headroom: normal variance passes, a candidate that
+  #    makes generation materially slower (longer prompts, bigger model) fails.
+  max_p95_latency_ms: 90000.0
 
   # 5. Faithfulness Floor: fraction of answer terms supported by retrieved context (>= 50%)
   min_faithfulness: 0.50

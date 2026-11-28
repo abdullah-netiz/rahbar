@@ -14,3 +14,4 @@ This directory contains a calibrated dataset of 10 documents specifically design
 | `doc8_empty_garbled.md` | **Garbled Extraction** | Corrupted unicode replacement bytes and binary symbols | **FAIL (Quality)**: Quarantined |
 | `doc9_it_lab_rules.md` | Clean Document | Computing laboratory policy | **PASS** |
 | `doc10_library_policy.md` | Clean Document | Central library borrowing rules | **PASS** |
+| `doc9b_exact_dup_lab.md` | **Exact Duplicate** | Identical SHA-256 hash to `doc9` (2nd exact duplicate pair) | **FAIL (Uniqueness)**: Quarantined |

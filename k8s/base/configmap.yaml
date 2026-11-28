@@ -28,6 +28,7 @@ data:
   MAX_RECALL5_DROP: "0.02"
   MIN_RECALL5: "0.70"
   MIN_CITATION_VALIDITY: "0.95"
-  MIN_ABSTENTION: "0.40"   # = baseline abstention correctness (not lower than baseline)
-  MAX_P95_LATENCY_MS: "150.0"
+  MIN_ABSTENTION: "1.0"    # not lower than baseline; spec: unanswerable questions must abstain
+  MIN_FAITHFULNESS: "0.50"
+  MAX_P95_LATENCY_MS: "30000.0"
 

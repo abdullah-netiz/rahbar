@@ -340,7 +340,12 @@ def answer_question(
             confidence="low",
             retrieved=[
                 RetrievedRef(
-                    chunk_id=p.chunk_id, source=p.source, section=p.section, page=p.page, score=p.score
+                    chunk_id=p.chunk_id,
+                    source=p.source,
+                    section=p.section,
+                    page=p.page,
+                    score=p.score,
+                    text=p.text,
                 )
                 for p in passages
             ],
@@ -412,7 +417,12 @@ def answer_question(
         confidence=answer.confidence,
         retrieved=[
             RetrievedRef(
-                chunk_id=p.chunk_id, source=p.source, section=p.section, page=p.page, score=p.score
+                chunk_id=p.chunk_id,
+                source=p.source,
+                section=p.section,
+                page=p.page,
+                score=p.score,
+                text=p.text,
             )
             for p in passages
         ],

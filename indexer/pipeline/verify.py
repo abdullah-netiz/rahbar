@@ -15,9 +15,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
+import os
 import re
 import shutil
 import time
+import urllib.error
+import urllib.request
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
@@ -183,17 +187,48 @@ def check_completeness(doc: Document, full_text: str, metadata: dict[str, Any]) 
     )
 
 
+def _normalize_doc_family(name: str) -> str:
+    """Normalize category/title/stem into a canonical document family key for version matching."""
+    s = name.lower().strip()
+    # Strip extension
+    s = re.sub(r"\.(pdf|md|html|htm|txt)$", "", s)
+    # Strip parenthetical edition labels like "(2023 edition)" or "(revised 2027)"
+    s = re.sub(r"\([^)]*\)", " ", s)
+    # Remove university prefix / separators / standalone month & 4-digit year tokens
+    s = re.sub(r"[_\-]+", " ", s)
+    s = re.sub(r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|edition|revised|rev|superseded|doc\d+)\b", " ", s)
+    s = re.sub(r"\b20\d{2}\b", " ", s)
+    s = re.sub(r"\s+", " ", s).strip()
+    return s
+
+
 def check_recency(doc: Document, metadata: dict[str, Any], corpus_catalog: dict[str, dict[str, Any]]) -> CheckResult:
-    """Check 3: recency - a newer version of the same document is detected."""
-    doc_title = (metadata.get("title") or doc.source).lower().strip()
-    base_category = (metadata.get("category") or doc_title).lower().strip()
+    """Check 3: recency - a newer version of the same document or superseded flag is detected."""
     current_version = str(metadata.get("doc_version") or doc.doc_version or "")
+    if doc.superseded or str(metadata.get("superseded", "")).lower() == "true":
+        return CheckResult(
+            check_name="recency",
+            passed=False,
+            reason=f"Document is marked superseded (version {current_version})",
+            details={"superseded": True, "current_version": current_version},
+        )
+
+    candidates = [
+        _normalize_doc_family(str(v))
+        for v in (metadata.get("category"), metadata.get("title"), doc.source)
+        if v
+    ]
+    candidates = [c for c in candidates if c]
 
     for other_source, other_meta in corpus_catalog.items():
         if other_source == doc.source:
             continue
-        other_cat = (other_meta.get("category") or other_meta.get("title") or "").lower().strip()
-        if other_cat and base_category and (other_cat == base_category):
+        other_candidates = {
+            _normalize_doc_family(str(v))
+            for v in (other_meta.get("category"), other_meta.get("title"), other_source)
+            if v
+        } - {""}
+        if any(c in other_candidates for c in candidates):
             other_version = str(other_meta.get("doc_version", ""))
             if other_version and current_version and other_version > current_version:
                 return CheckResult(
@@ -222,6 +257,43 @@ def _token_jaccard(text1: str, text2: str) -> float:
     return intersection / union
 
 
+def _embedding_similarity(text1: str, text2: str) -> float:
+    """Compute cosine similarity via Ollama nomic-embed-text; fallback to token Jaccard.
+
+    The PDF (section 4.2.4) requires embedding-based near-duplicate detection.
+    We call the Ollama HTTP API (default http://localhost:11434) so that the same
+    model used for indexing is also used here.  When Ollama is unavailable (CI,
+    offline) we fall back to token Jaccard so the pipeline still runs.
+    """
+    def _cosine(a: list[float], b: list[float]) -> float:
+        dot = sum(x * y for x, y in zip(a, b))
+        na = math.sqrt(sum(x * x for x in a))
+        nb = math.sqrt(sum(x * x for x in b))
+        if na == 0.0 or nb == 0.0:
+            return 0.0
+        return dot / (na * nb)
+
+    ollama_host = os.environ.get("OLLAMA_HOST") or os.environ.get("OLLAMA_URL") or "http://localhost:11434"
+    url = f"{ollama_host.rstrip('/')}/api/embeddings"
+
+    def _embed(text: str) -> list[float] | None:
+        body = json.dumps({"model": "nomic-embed-text", "prompt": text}).encode("utf-8")
+        req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=10) as resp:  # noqa: S310
+                data = json.loads(resp.read())
+                return data.get("embedding") or []
+        except (urllib.error.URLError, OSError, json.JSONDecodeError):
+            return None
+
+    v1 = _embed(text1[:2000])
+    v2 = _embed(text2[:2000])
+    if v1 and v2 and len(v1) == len(v2):
+        return _cosine(v1, v2)
+    # Fallback: token Jaccard
+    return _token_jaccard(text1, text2)
+
+
 def check_uniqueness(
     doc: Document,
     full_text: str,
@@ -240,14 +312,14 @@ def check_uniqueness(
             details={"duplicate_of": dupe_source, "hash": doc_hash},
         )
 
-    # 2. Near duplicate check by token similarity (>= 0.88)
+    # 2. Near duplicate check by embedding cosine similarity (>= 0.92), fallback to token Jaccard
     for other_source, other_text in seen_texts.items():
-        similarity = _token_jaccard(full_text, other_text)
-        if similarity >= 0.88:
+        similarity = _embedding_similarity(full_text, other_text)
+        if similarity >= 0.92:
             return CheckResult(
                 check_name="uniqueness",
                 passed=False,
-                reason=f"Near-duplicate detected: {similarity:.1%} similarity to '{other_source}'",
+                reason=f"Near-duplicate detected: {similarity:.1%} embedding similarity to '{other_source}'",
                 details={"near_duplicate_of": other_source, "similarity": round(similarity, 4)},
             )
 
@@ -302,7 +374,7 @@ class DocumentVerifier:
         if not passed:
             if do_quarantine and file_path_obj.exists():
                 quarantine_target = str(self.quarantine_dir / file_path_obj.name)
-                shutil.copy2(file_path_obj, quarantine_target)
+                shutil.move(str(file_path_obj), quarantine_target)
                 quarantined = True
 
         # Register in seen pools regardless of pass/fail so subsequent exact/near dupes are caught

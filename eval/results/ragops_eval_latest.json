@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-11-27T17:29:26Z",
+  "timestamp": "2026-11-28T13:36:53Z",
   "golden_path": "eval/golden.jsonl",
   "module_level": {
     "level": "module_level_embedding",
@@ -8,7 +8,7 @@
     "unrelated_pair_count": 15,
     "mean_unrelated_similarity": 0.1038,
     "separation_gap": 0.0987,
-    "latency_per_chunk_ms": 0.22,
+    "latency_per_chunk_ms": 1.1,
     "determinism_max_diff": 0.0,
     "is_deterministic": true,
     "sample_paraphrase_sims": [
@@ -51,22 +51,22 @@
   "end_to_end_level": {
     "level": "end_to_end_generation",
     "total_evaluated": 32,
-    "mean_faithfulness": 0.0,
+    "mean_faithfulness": 1.0,
     "citation_validity": 1.0,
-    "abstention_correctness": 0.1818,
-    "latency_p50_ms": 11.33,
-    "latency_p95_ms": 15.99,
+    "abstention_correctness": 1.0,
+    "latency_p50_ms": 9.28,
+    "latency_p95_ms": 15.56,
     "judge_agreement": {
       "sample_count": 8,
-      "agreements": 3,
-      "agreement_rate": 0.375,
+      "agreements": 6,
+      "agreement_rate": 0.75,
       "comparisons": [
         {
           "id": "h01",
           "question": "What is the minimum attendance required?",
           "human_label": true,
           "judge_label": false,
-          "term_overlap_ratio": 0.5,
+          "term_overlap_ratio": 0.375,
           "agreed": false
         },
         {
@@ -74,39 +74,39 @@
           "question": "What CGPA causes an academic warning?",
           "human_label": true,
           "judge_label": true,
-          "term_overlap_ratio": 0.75,
+          "term_overlap_ratio": 0.857,
           "agreed": true
         },
         {
           "id": "h03",
           "question": "What is the degree completion duration?",
           "human_label": true,
-          "judge_label": false,
-          "term_overlap_ratio": 0.6,
-          "agreed": false
+          "judge_label": true,
+          "term_overlap_ratio": 0.714,
+          "agreed": true
         },
         {
           "id": "h04",
           "question": "What is the course repeat policy?",
           "human_label": false,
           "judge_label": false,
-          "term_overlap_ratio": 0.125,
+          "term_overlap_ratio": 0.375,
           "agreed": true
         },
         {
           "id": "h05",
           "question": "What is the tuition fee per credit hour?",
           "human_label": true,
-          "judge_label": false,
-          "term_overlap_ratio": 0.667,
-          "agreed": false
+          "judge_label": true,
+          "term_overlap_ratio": 0.833,
+          "agreed": true
         },
         {
           "id": "h06",
           "question": "What are the Generative AI rules?",
           "human_label": false,
           "judge_label": false,
-          "term_overlap_ratio": 0.25,
+          "term_overlap_ratio": 0.222,
           "agreed": true
         },
         {
@@ -114,16 +114,16 @@
           "question": "When can a student withdraw with grade W?",
           "human_label": true,
           "judge_label": false,
-          "term_overlap_ratio": 0.667,
+          "term_overlap_ratio": 0.625,
           "agreed": false
         },
         {
           "id": "h08",
           "question": "What is the textbook borrowing limit?",
           "human_label": true,
-          "judge_label": false,
-          "term_overlap_ratio": 0.5,
-          "agreed": false
+          "judge_label": true,
+          "term_overlap_ratio": 0.857,
+          "agreed": true
         }
       ]
     }
@@ -139,9 +139,9 @@
       "faithfulness_diff": 0.0,
       "abstention_diff": 0.0,
       "citation_diff": 0.0,
-      "latency_p95_diff_ms": 1.03
+      "latency_p95_diff_ms": 2.26
     },
-    "max_variance": 1.03,
+    "max_variance": 2.26,
     "explanation": "Zero algorithmic variance across deterministic metrics (retrieval recall, MRR, nDCG, and citations). Minor millisecond timing differences observed in latency percentiles due to OS thread scheduling and I/O wait."
   },
   "release_gate": {
@@ -174,28 +174,36 @@
       },
       {
         "rule": "Honest abstention correctness",
-        "baseline": 0.4,
-        "candidate": 0.1818,
-        "required_min": 0.15,
+        "baseline": 1.0,
+        "candidate": 1.0,
+        "required_min": 1.0,
         "passed": true,
-        "detail": "Observed 18.18% (Required: >= 15%)"
+        "detail": "Observed 100.00% (Required: >= 100%)"
       },
       {
         "rule": "p95 Latency SLA",
-        "baseline": 11.56,
-        "candidate": 15.99,
-        "allowed_max": 150.0,
+        "baseline": 12.63,
+        "candidate": 15.56,
+        "allowed_max": 30000.0,
         "passed": true,
-        "detail": "Observed 15.99ms (Allowed: <= 150.0ms)"
+        "detail": "Observed 15.56ms (Allowed: <= 30000.0ms)"
+      },
+      {
+        "rule": "Faithfulness floor",
+        "baseline": 1.0,
+        "candidate": 1.0,
+        "required_min": 0.5,
+        "passed": true,
+        "detail": "Observed 100.00% (Required: >= 50%)"
       }
     ],
     "thresholds": {
       "max_recall5_drop": 0.02,
       "min_recall5": 0.7,
       "min_citation_validity": 0.95,
-      "min_abstention_correctness": 0.15,
-      "max_p95_latency_ms": 150.0,
-      "min_faithfulness": 0.0
+      "min_abstention_correctness": 1.0,
+      "max_p95_latency_ms": 30000.0,
+      "min_faithfulness": 0.5
     }
   }
 }

@@ -11,7 +11,11 @@ from __future__ import annotations
 
 import json
 import math
+import os
+import re
 import sys
+import urllib.error
+import urllib.request
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -42,14 +46,30 @@ def _compute_idcg(num_relevant: int, k: int) -> float:
     return sum(1.0 / math.log2(i + 2) for i in range(m))
 
 
+def _norm_doc_name(name: str) -> str:
+    """Strip common extensions and normalize separators for .pdf vs .md matching."""
+    cleaned = re.sub(r"\.(pdf|md|html|htm|txt)$", "", name.strip().lower())
+    cleaned = re.sub(r"[_\-\s]+", "", cleaned)
+    return cleaned
+
+
 def _matches_relevant(passage: Passage, target: dict[str, Any]) -> bool:
-    target_doc = (target.get("doc") or target.get("source") or "").lower()
-    target_sec = (target.get("section") or "").lower()
+    target_doc = _norm_doc_name(target.get("doc") or target.get("source") or "")
+    target_sec = (target.get("section") or "").lower().strip()
 
-    pass_source = passage.source.lower()
-    pass_sec = passage.section.lower()
+    pass_source = _norm_doc_name(passage.source)
+    pass_sec = passage.section.lower().strip()
 
-    doc_match = not target_doc or (target_doc in pass_source or pass_source in target_doc)
+    # Also match FeeStructure vs FeeStructure2026 (ignore trailing 4-digit year)
+    t_no_yr = re.sub(r"20\d{2}$", "", target_doc)
+    p_no_yr = re.sub(r"20\d{2}$", "", pass_source)
+
+    doc_match = (
+        not target_doc
+        or target_doc in pass_source
+        or pass_source in target_doc
+        or bool(t_no_yr and p_no_yr and (t_no_yr in p_no_yr or p_no_yr in t_no_yr))
+    )
     sec_match = not target_sec or (target_sec in pass_sec or pass_sec in target_sec)
     return doc_match and sec_match
 
@@ -60,6 +80,7 @@ def evaluate_retrieval_metrics(
     k_max: int = 5,
 ) -> dict[str, float]:
     """Calculate recall@3, recall@5, MRR, and nDCG@5 across answerable questions."""
+    effective_k = min(k_max, max(1, int(os.environ.get("TOP_K", str(k_max)))))
     recalls_at_3: list[float] = []
     recalls_at_5: list[float] = []
     reciprocal_ranks: list[float] = []
@@ -74,7 +95,7 @@ def evaluate_retrieval_metrics(
         relevant_specs = q.get("relevant", [])
         total_relevant = len(relevant_specs)
 
-        retrieved = retrieve_fn(question_text, k_max)
+        retrieved = retrieve_fn(question_text, effective_k)
 
         # Find ranks of retrieved relevant passages (1-based)
         hit_ranks: list[int] = []
@@ -143,27 +164,86 @@ def inject_query_noise(query: str) -> str:
 def run_level2_evaluation(
     golden_path: str = "eval/golden.jsonl",
     retrieve_fn: Callable[[str, int], list[Passage]] | None = None,
+    api_url: str | None = None,
 ) -> dict[str, Any]:
-    """Execute component-level retrieval evaluation and noise test."""
+    """Execute component-level retrieval evaluation and noise test.
+
+    Priority for retrieve_fn when not provided:
+    1. If --api-url / api_url is set → call the live /api/retrieve endpoint.
+    2. If CHROMA_HOST env var is set → use the real ChromaRetriever.
+    3. Fallback → StubRetriever (keyword match, offline CI only).
+    """
     p = Path(golden_path)
     if not p.exists():
         raise FileNotFoundError(f"Golden set not found: {golden_path}")
 
     questions = [json.loads(line) for line in p.read_text(encoding="utf-8").splitlines() if line.strip()]
 
-    # If no custom retrieve_fn passed, use a smart semantic retriever over corpus fixtures
     if retrieve_fn is None:
-        try:
-            from app.retrieval.stub import StubRetriever
-        except ImportError:
-            from api.app.retrieval.stub import StubRetriever
+        # --- Option 1: live HTTP API ---
+        effective_url = api_url or os.environ.get("API_URL")
+        if effective_url:
+            retrieve_base = effective_url.rstrip("/")
 
-        stub = StubRetriever()
+            def _api_retrieve(q: str, k: int = 5) -> list[Passage]:
+                body = json.dumps({"question": q}).encode("utf-8")
+                req = urllib.request.Request(
+                    f"{retrieve_base}/api/ask",
+                    data=body,
+                    headers={"Content-Type": "application/json"},
+                )
+                try:
+                    with urllib.request.urlopen(req, timeout=60) as resp:  # noqa: S310
+                        data = json.loads(resp.read())
+                    refs = data.get("retrieved", []) or data.get("citations", [])
+                    return [
+                        Passage(
+                            chunk_id=c.get("chunk_id", f"api-{idx}"),
+                            source=c.get("source", ""),
+                            section=c.get("section", ""),
+                            page=c.get("page"),
+                            text=c.get("text", ""),
+                            score=float(c.get("score", 0.0)),
+                        )
+                        for idx, c in enumerate(refs[:k])
+                    ]
+                except (urllib.error.URLError, OSError):
+                    return []
 
-        def _default_retrieve(q: str, k: int = 5) -> list[Passage]:
-            return stub.retrieve(q, k)
+            retrieve_fn = _api_retrieve
 
-        retrieve_fn = _default_retrieve
+        # --- Option 2: direct Chroma retriever ---
+        elif os.environ.get("CHROMA_HOST"):
+            try:
+                try:
+                    from app.config import get_settings
+                    from app.retrieval.chroma import ChromaRetriever
+                except ImportError:
+                    from api.app.config import get_settings
+                    from api.app.retrieval.chroma import ChromaRetriever
+
+                _chroma = ChromaRetriever(get_settings())
+
+                def _chroma_retrieve(q: str, k: int = 5) -> list[Passage]:
+                    return _chroma.retrieve(q, k)
+
+                retrieve_fn = _chroma_retrieve
+            except Exception:
+                retrieve_fn = None
+
+        # --- Option 3: Stub fallback (CI / offline) ---
+        if retrieve_fn is None:
+            try:
+                from app.retrieval.stub import StubRetriever
+            except ImportError:
+                from api.app.retrieval.stub import StubRetriever
+
+            stub = StubRetriever()
+
+            def _default_retrieve(q: str, k: int = 5) -> list[Passage]:
+                return stub.retrieve(q, k)
+
+            retrieve_fn = _default_retrieve
 
     # 1. Baseline retrieval metrics
     clean_metrics = evaluate_retrieval_metrics(questions, retrieve_fn, k_max=5)
@@ -191,6 +271,11 @@ def run_level2_evaluation(
 
 
 if __name__ == "__main__":
-    res = run_level2_evaluation()
+    import argparse as _argparse
+    _ap = _argparse.ArgumentParser(description="Level 2 Retrieval Evaluation")
+    _ap.add_argument("--api-url", default=None, help="Live API base URL e.g. http://localhost:8000")
+    _ap.add_argument("--golden", default="eval/golden.jsonl", help="Path to golden JSONL")
+    _args = _ap.parse_args()
+    res = run_level2_evaluation(golden_path=_args.golden, api_url=_args.api_url)
     print("Level 2 Retrieval Evaluation Results:")
     print(json.dumps(res, indent=2))

@@ -23,3 +23,10 @@ venv/
 # Local scratch
 *.log
 .DS_Store
+
+# RAGOps runtime data lifecycle folders
+corpus/quarantine/*
+!corpus/quarantine/.gitkeep
+corpus/archive/*
+!corpus/archive/.gitkeep
+corpus/.index_state.json

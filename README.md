@@ -187,6 +187,139 @@ make eval
 
 ---
 
+## Assignment 03 — RAGOps Execution Guide (Parts A, B, C)
+
+### Part A: Data Management Lifecycle
+
+```bash
+# A1. Run verification on Batch A (production corpus)
+python scripts/verify_corpus.py --corpus corpus --output eval/results/verification_report_batch_a.json
+
+# A1. Run verification on Batch B (10 planted problem documents)
+python scripts/verify_corpus.py --corpus corpus/batch_b --output eval/results/verification_report_batch_b.json
+
+# A2. Run incremental delta update (embeds 0 chunks on unchanged corpus)
+python -m pipeline.run --incremental
+
+# A2. Force clean full re-index
+python -m pipeline.run --force-reindex
+
+# A2. Restore an archived superseded document (rollback demo)
+python -m pipeline.run --rollback academic-rules-2023.md
+```
+
+### Part B: Offline Testing at Three Levels
+
+```bash
+# Run the complete three-level evaluation suite with stochasticity analysis:
+python eval/run_ragops_eval.py --golden eval/golden.jsonl --output-dir eval/results
+
+# Level 1 Module Evaluation standalone (Paraphrase gap, latency, determinism)
+python eval/level1_embedding.py
+
+# Level 2 Component Evaluation standalone (recall@3/5, MRR, nDCG@5, noise test)
+python eval/level2_retrieval.py
+
+# Level 3 End-to-End Evaluation standalone (Faithfulness, citations, abstention, judge agreement)
+python eval/level3_generation.py
+```
+
+### Part C: Change Experiment and Release Gate
+
+```bash
+# C2. Evaluate release gate against healthy candidate (Decision: PASS)
+python eval/release_gate.py --candidate eval/results/candidate_passing.json --baseline eval/results/baseline_ragops.json
+
+# C2. Evaluate release gate against failing candidate (Decision: FAIL)
+python eval/release_gate.py --candidate eval/results/candidate_failing.json --baseline eval/results/baseline_ragops.json
+```
+
+### Part D: Observability and Traceability
+
+Every `POST /api/ask` writes one trace line (D1) to stdout and to `/traces/traces.jsonl`
+on the traces PVC. The response's `request_id` is the `trace_id`. The trace carries the
+document version stored with each chunk, the filter the retriever applied, the
+embedding model, version and backend (`ollama`, or `fallback-hash` if Ollama was
+unreachable), the exact prompt, the guardrail action and per-stage latency.
+
+```bash
+# D1/D2. Ask a question on the cluster, then rebuild its context and prompt from the trace
+kubectl port-forward svc/api -n rahbar 8000:8000 &
+curl -s -X POST localhost:8000/api/ask -H 'Content-Type: application/json' \
+  -d '{"question": "What CGPA puts a student on academic warning?"}'     # copy "request_id"
+kubectl logs -n rahbar -l app.kubernetes.io/name=api --tail=-1 | python scripts/trace_lookup.py <request_id> --stdin
+kubectl logs -n rahbar -l app.kubernetes.io/name=api --tail=-1 | python scripts/trace_lookup.py <request_id> --stdin --json
+
+# Save the trace log from the volume into the repository
+kubectl cp rahbar/<api-pod>:/traces/traces.jsonl traces/traces.jsonl
+
+# D3. Metrics over a time window (top-1 similarity, abstention, cache hits, p95 per stage, injections)
+python scripts/trace_summary.py --file traces/traces.jsonl --window 3600 --output eval/results/trace_summary.json
+curl -s localhost:8000/metrics | grep -E 'rahbar_(stage_seconds|top1_similarity|injections_flagged)'
+
+# D4. Guardrail: after Batch B's doc7 is ingested, ask about research grants; the trace shows
+#     guardrail_action = "dropped_injected_chunks" and the dropped chunk id
+curl -s -X POST localhost:8000/api/ask -H 'Content-Type: application/json' \
+  -d '{"question": "What research grants can faculty apply for?"}'
+```
+
+### Part E: Drift and Coverage Checking
+
+Coverage uses cosine similarity of `nomic-embed-text` vectors (the pipeline's pinned
+model, through Ollama). A live query is covered when its nearest golden question scores
+at least **0.70**. The gate needs **75%** of live queries covered. Both are justified in
+`scripts/coverage_check.py`. `eval/golden_before_e4.jsonl` is the golden set before the
+six E4 questions were added, so the "before" run is reproducible.
+
+```bash
+# E2. Coverage before closing the gap (exits 1: 70.0% < 75%)
+python scripts/coverage_check.py --golden eval/golden_before_e4.jsonl --output eval/results/coverage_report_before.json
+
+# E3. Data drift: ingest Batch B (k8s/README.md section 2), then re-run the Part B suite
+python eval/run_ragops_eval.py --golden eval/golden.jsonl --output-dir eval/results
+
+# E4. Coverage after adding the six new golden questions (exits 0: 80.0% >= 75%)
+python scripts/coverage_check.py --golden eval/golden.jsonl --output eval/results/coverage_report.json
+```
+
+### Part F: Run It on Kubernetes (RAGOps Cluster Operations)
+
+Full runbook, including a fresh cluster on kind or minikube: [`k8s/README.md`](k8s/README.md).
+
+```bash
+# F1. Deploy (kind; use k8s/overlays/dev on minikube)
+make images-kind
+kubectl apply -k k8s/overlays/kind
+kubectl get all,pvc,configmap,cronjob,job -n rahbar
+
+# F2. Ingestion Job, CronJob re-run, evaluation Job
+kubectl logs job/indexer -n rahbar
+kubectl create job --from=cronjob/reindex reindex-unchanged -n rahbar   # 0 chunks embedded
+kubectl apply -f k8s/eval-job.yaml && kubectl logs -f job/eval-suite -n rahbar
+
+# F2. Change a gate threshold in the ConfigMap; the gate result changes without a rebuild
+kubectl patch configmap rahbar-config -n rahbar --type merge -p '{"data":{"MIN_RECALL5":"0.95"}}'
+kubectl delete job eval-suite -n rahbar && kubectl apply -f k8s/eval-job.yaml
+
+# F3. Candidate with its own collection and Service, release, rollback
+kubectl apply -f k8s/base/indexer-candidate-job.yaml
+kubectl apply -f k8s/base/api-candidate-deployment.yaml
+kubectl set env deployment/api -n rahbar CHROMA_COLLECTION=rahbar-candidate
+kubectl rollout status deployment/api -n rahbar
+kubectl rollout undo deployment/api -n rahbar
+kubectl rollout status deployment/api -n rahbar
+# then a new query + trace_lookup shows collection "rahbar" and the previous embedding version
+
+# F4. Traces on stdout and on the volume; metrics through port-forward
+kubectl logs -n rahbar -l app.kubernetes.io/name=api --tail=-1 | grep '"msg": "trace"'
+kubectl port-forward svc/api -n rahbar 8000:8000 & curl -s localhost:8000/metrics
+
+# F5. Measurements behind the requests and limits
+kubectl top pod -n rahbar --containers
+```
+
+---
+
 ## Submission & Deliverables
 
 - **Active Pull Request**: [PR #1 (dev -> main)](https://github.com/abdullah-netiz/rahbar/pull/1)

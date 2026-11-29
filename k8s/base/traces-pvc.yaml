@@ -1,0 +1,16 @@
+# Trace log volume, mounted at /traces by every API pod (Part F4).
+# ReadWriteOnce works on single-node minikube because all pods share the node;
+# on a multi-node cluster this needs ReadWriteMany (or one file per pod).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: traces-pvc
+  namespace: rahbar
+  labels:
+    app.kubernetes.io/name: traces-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi

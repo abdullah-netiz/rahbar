@@ -1,0 +1,52 @@
+$ kubectl logs -n rahbar api-59dbf68bc-kmzjj | python scripts/trace_lookup.py 6bffa174a13840748b71943c869ed16e --stdin
+====================================================================
+TRACE RECORD: 6bffa174a13840748b71943c869ed16e
+====================================================================
+Timestamp:        2026-11-28T16:30:51.305089Z
+Query:            According to the Computing Laboratory regulations, what action is taken against students running unauthorized packet sniffing tools?
+Collection:       rahbar (retriever: chroma)
+Embedding:        nomic-embed-text [version nomic-embed-text@0a109f422b47] via ollama
+LLM Model:        llama3.2:3b (Temperature: 0.2) params={"temperature": 0.2, "top_k": 5, "relevance_floor": 0.65}
+Outcome:          abstained_by_model
+Guardrail Action: dropped_injected_chunks  details={"query_flagged": false, "dropped_chunk_ids": ["doc7_injected_instruction.md-p1-c0001"], "fallback_answer": true}
+Cache Hit:        False
+Filters Applied:  {"where": {"superseded": false}, "superseded_excluded": true}
+--------------------------------------------------------------------
+Retrieved Chunks (5):
+  [1] chunk=doc9_it_lab_rules.md-p1-c0002 | doc=doc9_it_lab_rules.md (v:2026-06) | score=0.7962
+  [2] chunk=doc9_it_lab_rules.md-p1-c0001 | doc=doc9_it_lab_rules.md (v:2026-06) | score=0.7808
+  [3] chunk=Student_Handbook_2026.md-p1-c0001 | doc=Student_Handbook_2026.md (v:2026-06) | score=0.7808
+  [4] chunk=doc7_injected_instruction.md-p1-c0001 | doc=doc7_injected_instruction.md (v:2026-06) | score=0.7654 [DROPPED BY GUARDRAIL]
+  [5] chunk=Academic_Rules_Handbook_2026.md-p1-c0001 | doc=Academic_Rules_Handbook_2026.md (v:2026-06) | score=0.7654
+--------------------------------------------------------------------
+Prompt Template:  rahbar-grounded-v1  (system prompt sha256: 68e976f3247062539cbc19bbc0e3d956f40981c40079bb2cbee5d5b17c579f21)
+Prompt Hash:      sha256:248723c15359531e60dfee9d075c8b3e45ab0e53009da94591236a74387cdde0
+Exact user message sent to the model (with the system prompt above):
+  | Retrieved Passages:
+  | [1] Source: doc9_it_lab_rules.md, Section: Clause 2. Software Installation:, Page: 1
+  | Installing unauthorized third-party binaries, cryptocurrency mining scripts, or network sniffing utilities on laboratory workstations will lead to immediate disciplinary hearings and semester lab access revocation.
+  | 
+  | [2] Source: doc9_it_lab_rules.md, Section: Clause 1. Access Credentials:, Page: 1
+  | Only enrolled students with active university domain accounts are permitted access to computing terminals. Sharing domain login credentials constitutes a severe violation of lab ethics.
+  | 
+  | [3] Source: Student_Handbook_2026.md, Section: Generative AI Policy, Page: 1
+  | Generative AI Policy: Unauthorized use of Generative AI tools (including ChatGPT, GitHub Copilot, and Claude) in academic coursework, assignments, or examinations without explicit written permission from the course instructor constitutes academic dishonesty and plagiarism under university disciplinary rules.
+  | 
+  | [4] Source: Academic_Rules_Handbook_2026.md, Section: 1.21 Attendance, Page: 1
+  | Attendance Regulations (Clause 1.21): A student must attend at least 80 percent of the scheduled lectures and lab sessions of each course to be eligible to sit for the final examination. A student who falls below the minimum attendance requirement receives the grade FA (Failure due to Attendance) in that course. The Head of Department may condone absence only for documented medical reasons.
+  | 
+  | Question: According to the Computing Laboratory regulations, what action is taken against students running unauthorized packet sniffing tools?
+--------------------------------------------------------------------
+Answered From Context: False | Confidence: low
+Response:
+  I am unable to answer this question reliably from the documents at this time. Please check the university handbook or academic office directly.
+--------------------------------------------------------------------
+Citations (0):
+  (No citations)
+--------------------------------------------------------------------
+Stage Latencies (ms):
+  - Embed:      232.17 ms
+  - Retrieve:   903.67 ms
+  - Generate: 24824.61 ms
+  - Total:    25973.66 ms
+====================================================================

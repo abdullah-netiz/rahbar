@@ -54,12 +54,14 @@ spec:
                   name: rahbar-secret
                   key: LLM_API_KEY
                   optional: true
+          # F5, measured during a live eval run: CPU mean 20m, peak 392m per pod;
+          # memory peak 405 MiB. Limit CPU raised so the peak is not throttled.
           resources:
             requests:
               cpu: 100m
-              memory: 256Mi
+              memory: 512Mi
             limits:
-              cpu: 500m
+              cpu: 1000m
               memory: 1Gi
           startupProbe:
             httpGet:
@@ -82,7 +84,12 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            - name: traces-data
+              mountPath: /traces
       volumes:
         - name: tmp
           emptyDir: {}
+        - name: traces-data
+          persistentVolumeClaim:
+            claimName: traces-pvc
 

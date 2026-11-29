@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
-from pipeline.models import Document, Page
-from pipeline.extract import extract
+
+from pipeline.chunk import calculate_storage_amplification, chunk
 from pipeline.clean import clean
-from pipeline.chunk import chunk, calculate_storage_amplification
-from pipeline.embed import embed, _deterministic_fallback_embed
 from pipeline.config import get_settings
+from pipeline.embed import _deterministic_fallback_embed, embed
+from pipeline.extract import extract
+from pipeline.models import Document, Page
 
 
 def test_extract_markdown_fixture() -> None:

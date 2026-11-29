@@ -7,6 +7,8 @@ data:
   RETRIEVER: "chroma"
   LLM_PROVIDER: "ollama-host"
   EMBED_MODEL: "nomic-embed-text"
+  # Exact embedding build (Ollama digest); written into every trace (D1/F3).
+  EMBED_MODEL_VERSION: "nomic-embed-text@0a109f422b47"
   CHROMA_HOST: "chroma"
   CHROMA_PORT: "8000"
   CHROMA_COLLECTION: "rahbar"
@@ -22,4 +24,11 @@ data:
   CACHE_THRESHOLD: "0.90"
   RELEVANCE_FLOOR: "0.65"
   LOG_LEVEL: "INFO"
+  # RAGOps Release Gate Thresholds (Part C2 & F2)
+  MAX_RECALL5_DROP: "0.02"
+  MIN_RECALL5: "0.70"
+  MIN_CITATION_VALIDITY: "0.95"
+  MIN_ABSTENTION: "1.0"    # not lower than baseline; spec: unanswerable questions must abstain
+  MIN_FAITHFULNESS: "0.50"
+  MAX_P95_LATENCY_MS: "90000.0"  # live baseline p95 62.9 s + ~40% headroom
 

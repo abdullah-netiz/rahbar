@@ -42,7 +42,12 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            - name: corpus-data
+              mountPath: /corpus
       volumes:
         - name: tmp
           emptyDir: {}
+        - name: corpus-data
+          persistentVolumeClaim:
+            claimName: corpus-pvc
 

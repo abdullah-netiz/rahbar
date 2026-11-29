@@ -6,6 +6,12 @@ filterwarnings = ["ignore::DeprecationWarning:starlette.*"]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+# api/eval is a generated copy of the top-level eval/ (make sync-eval); lint the source instead.
+extend-exclude = ["eval"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+ignore = ["E501"]
 
 [tool.mypy]
 python_version = "3.12"

@@ -1,0 +1,53 @@
+baseline: /eval-results/baseline_ragops.json
+
+==============================================================================
+        RAHBAR RAGOps: THREE-LEVEL OFFLINE EVALUATION BENCHMARK
+==============================================================================
+
+[LEVEL 1: MODULE LEVEL (EMBEDDING)]
+  • Paraphrase Pairs (N=15):  Mean Cosine = 0.7342
+  • Unrelated Pairs  (N=15):  Mean Cosine = 0.4481
+  • Embedding Separation Gap:    0.2861  (Optimal > 0.40)
+  • Latency per Chunk:           134.88 ms
+  • Determinism Max Coord Diff:  0.00000000 (Deterministic: True)
+
+[LEVEL 2: COMPONENT LEVEL (RETRIEVAL OVER GOLDEN SET)]
+  Metric        Clean Baseline    With Query Noise    Delta (Noise Impact)
+  ---------     --------------    ----------------    --------------------
+  recall@3      0.7619            0.7619              +0.0000
+  recall@5      0.7857            0.7857              +0.0000
+  MRR           0.7540            0.7222              -0.0318
+  nDCG@5        0.7531            0.7293              -0.0238
+
+[LEVEL 3: END-TO-END LEVEL (GENERATION & GROUNDING)]
+  • Total Golden Questions:      32
+  • Faithfulness (Grounding):    0.7714  (77.1%)
+  • Abstention Correctness:      1.0000  (Required 100.0%)
+  • Citation Grounding Validity: 1.0000  (100.0%)
+  • Latency p50:                 38413.99 ms
+  • Latency p95:                 67095.63 ms
+  • Human vs Judge Agreement:    6/8 (75.0%)
+==============================================================================
+
+Full results written to: /eval-results/candidate/ragops_eval_20261128_152623.json
+Updated latest results at: /eval-results/candidate/ragops_eval_latest.json
+
+
+==============================================================================
+                RAHBAR RAGOps: RELEASE GATE VERIFICATION
+==============================================================================
+Candidate:  /eval-results/candidate/ragops_eval_latest.json
+Baseline:   /eval-results/baseline_ragops.json
+Decision:   [91mFAIL (RELEASE BLOCKED)[0m
+------------------------------------------------------------------------------
+Rule Description                 Baseline   Candidate  Status   Detail
+----------------                 --------   ---------  ------   ------
+recall@5 maximum drop            0.7857     0.7857     ✓ PASS   Drop of +0.0000 (Allowed: <= 0.02)
+recall@5 absolute minimum        0.7857     0.7857     ✗ FAIL   Observed 0.7857 (Required: >= 0.8000)
+Citation grounding validity      1.0000     1.0000     ✓ PASS   Observed 100.00% (Required: >= 95%)
+Honest abstention correctness    1.0000     1.0000     ✓ PASS   Observed 100.00% (Required: >= 100%)
+p95 Latency SLA                  62877.1200 67095.6300 ✓ PASS   Observed 67095.63ms (Allowed: <= 90000.0ms)
+Faithfulness floor               0.8263     0.7714     ✓ PASS   Observed 77.14% (Required: >= 50%)
+==============================================================================
+
+[GATE DECISION] REJECTED: Candidate evaluation failed one or more release gate checks.

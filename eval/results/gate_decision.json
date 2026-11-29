@@ -1,0 +1,62 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "rule": "recall@5 maximum drop",
+      "baseline": 0.7857,
+      "candidate": 0.7857,
+      "observed_drop": 0.0,
+      "allowed_drop": 0.02,
+      "passed": true,
+      "detail": "Drop of +0.0000 (Allowed: <= 0.02)"
+    },
+    {
+      "rule": "recall@5 absolute minimum",
+      "baseline": 0.7857,
+      "candidate": 0.7857,
+      "required_min": 0.7,
+      "passed": true,
+      "detail": "Observed 0.7857 (Required: >= 0.7000)"
+    },
+    {
+      "rule": "Citation grounding validity",
+      "baseline": 1.0,
+      "candidate": 1.0,
+      "required_min": 0.95,
+      "passed": true,
+      "detail": "Observed 100.00% (Required: >= 95%)"
+    },
+    {
+      "rule": "Honest abstention correctness",
+      "baseline": 1.0,
+      "candidate": 1.0,
+      "required_min": 1.0,
+      "passed": true,
+      "detail": "Observed 100.00% (Required: >= 100%)"
+    },
+    {
+      "rule": "p95 Latency SLA",
+      "baseline": 12.63,
+      "candidate": 15.56,
+      "allowed_max": 30000.0,
+      "passed": true,
+      "detail": "Observed 15.56ms (Allowed: <= 30000.0ms)"
+    },
+    {
+      "rule": "Faithfulness floor",
+      "baseline": 1.0,
+      "candidate": 1.0,
+      "required_min": 0.5,
+      "passed": true,
+      "detail": "Observed 100.00% (Required: >= 50%)"
+    }
+  ],
+  "thresholds": {
+    "max_recall5_drop": 0.02,
+    "min_recall5": 0.7,
+    "min_citation_validity": 0.95,
+    "min_abstention_correctness": 1.0,
+    "max_p95_latency_ms": 30000.0,
+    "min_faithfulness": 0.5
+  }
+}

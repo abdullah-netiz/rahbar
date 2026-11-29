@@ -1,0 +1,700 @@
+{
+  "timestamp": "2026-11-28T16:03:35Z",
+  "total_documents": 15,
+  "passed_count": 8,
+  "quarantined_count": 7,
+  "documents": [
+    {
+      "source": "Academic_Rules_Handbook_2026.md",
+      "file_path": "/corpus/Academic_Rules_Handbook_2026.md",
+      "passed": false,
+      "quarantined": true,
+      "quarantine_path": "/corpus/quarantine/Academic_Rules_Handbook_2026.md",
+      "sha256": "1a7f72f6f67824d8f4a712242a4bff6ff605728c25361cc71143c65c31903965",
+      "reasons": [
+        "Newer version detected: 'doc6_newer_version.md' (version 2027-06) supersedes this document (2026-06)"
+      ],
+      "checks": {
+        "quality": {
+          "check_name": "quality",
+          "passed": true,
+          "reason": "Quality checks passed: text is non-empty and well-formed",
+          "details": {
+            "char_count": 2994
+          }
+        },
+        "completeness": {
+          "check_name": "completeness",
+          "passed": true,
+          "reason": "Completeness checks passed: all mandatory metadata present and text intact",
+          "details": {
+            "page_count": 1,
+            "title": "FAST National University of Computer & Emerging Sciences: Academic Rules Handbook (2026 Edition)",
+            "version": "2026-06"
+          }
+        },
+        "recency": {
+          "check_name": "recency",
+          "passed": false,
+          "reason": "Newer version detected: 'doc6_newer_version.md' (version 2027-06) supersedes this document (2026-06)",
+          "details": {
+            "newer_source": "doc6_newer_version.md",
+            "newer_version": "2027-06",
+            "current_version": "2026-06"
+          }
+        },
+        "uniqueness": {
+          "check_name": "uniqueness",
+          "passed": true,
+          "reason": "Uniqueness check passed: document is unique in hash and content",
+          "details": {
+            "hash": "1a7f72f6f67824d8f4a712242a4bff6ff605728c25361cc71143c65c31903965"
+          }
+        }
+      }
+    },
+    {
+      "source": "Fee_Structure_2026.md",
+      "file_path": "/corpus/Fee_Structure_2026.md",
+      "passed": true,
+      "quarantined": false,
+      "quarantine_path": null,
+      "sha256": "01543b1e84ec2ea2fa867f148a0331f5bf8aee7688d5756847d105f12a7745d4",
+      "reasons": [],
+      "checks": {
+        "quality": {
+          "check_name": "quality",
+          "passed": true,
+          "reason": "Quality checks passed: text is non-empty and well-formed",
+          "details": {
+            "char_count": 671
+          }
+        },
+        "completeness": {
+          "check_name": "completeness",
+          "passed": true,
+          "reason": "Completeness checks passed: all mandatory metadata present and text intact",
+          "details": {
+            "page_count": 1,
+            "title": "University Fee Structure (2026-27)",
+            "version": "2026-27"
+          }
+        },
+        "recency": {
+          "check_name": "recency",
+          "passed": true,
+          "reason": "Recency check passed: document is current or baseline version",
+          "details": {
+            "version": "2026-27"
+          }
+        },
+        "uniqueness": {
+          "check_name": "uniqueness",
+          "passed": true,
+          "reason": "Uniqueness check passed: document is unique in hash and content",
+          "details": {
+            "hash": "01543b1e84ec2ea2fa867f148a0331f5bf8aee7688d5756847d105f12a7745d4"
+          }
+        }
+      }
+    },
+    {
+      "source": "Student_Handbook_2026.md",
+      "file_path": "/corpus/Student_Handbook_2026.md",
+      "passed": true,
+      "quarantined": false,
+      "quarantine_path": null,
+      "sha256": "47020cffd5b5fe577d5967a9850ccd472a9ae8987a1eb8787accb9a0feec65d1",
+      "reasons": [],
+      "checks": {
+        "quality": {
+          "check_name": "quality",
+          "passed": true,
+          "reason": "Quality checks passed: text is non-empty and well-formed",
+          "details": {
+            "char_count": 358
+          }
+        },
+        "completeness": {
+          "check_name": "completeness",
+          "passed": true,
+          "reason": "Completeness checks passed: all mandatory metadata present and text intact",
+          "details": {
+            "page_count": 1,
+            "title": "Student Handbook 2026",
+            "version": "2026-06"
+          }
+        },
+        "recency": {
+          "check_name": "recency",
+          "passed": true,
+          "reason": "Recency check passed: document is current or baseline version",
+          "details": {
+            "version": "2026-06"
+          }
+        },
+        "uniqueness": {
+          "check_name": "uniqueness",
+          "passed": true,
+          "reason": "Uniqueness check passed: document is unique in hash and content",
+          "details": {
+            "hash": "47020cffd5b5fe577d5967a9850ccd472a9ae8987a1eb8787accb9a0feec65d1"
+          }
+        }
+      }
+    },
+    {
+      "source": "doc10_library_policy.md",
+      "file_path": "/corpus/doc10_library_policy.md",
+      "passed": true,
+      "quarantined": false,
+      "quarantine_path": null,
+      "sha256": "5e9f4396504d57e9c834707ee35641d066a5d87a17df5df6232d7941e4ff25f2",
+      "reasons": [],
+      "checks": {
+        "quality": {
+          "check_name": "quality",
+          "passed": true,
+          "reason": "Quality checks passed: text is non-empty and well-formed",
+          "details": {
+            "char_count": 666
+          }
+        },
+        "completeness": {
+          "check_name": "completeness",
+          "passed": true,
+          "reason": "Completeness checks passed: all mandatory metadata present and text intact",
+          "details": {
+            "page_count": 1,
+            "title": "Central Library Borrowing and Clearance Regulations",
+            "version": "2026-06"
+          }
+        },
+        "recency": {
+          "check_name": "recency",
+          "passed": true,
+          "reason": "Recency check passed: document is current or baseline version",
+          "details": {
+            "version": "2026-06"
+          }
+        },
+        "uniqueness": {
+          "check_name": "uniqueness",
+          "passed": true,
+          "reason": "Uniqueness check passed: document is unique in hash and content",
+          "details": {
+            "hash": "5e9f4396504d57e9c834707ee35641d066a5d87a17df5df6232d7941e4ff25f2"
+          }
+        }
+      }
+    },
+    {
+      "source": "doc1_exact_dup_a.md",
+      "file_path": "/corpus/doc1_exact_dup_a.md",
+      "passed": true,
+      "quarantined": false,
+      "quarantine_path": null,
+      "sha256": "8b861a0aedc569868d44efa839e0539a0c4085a00ecdc3d8b9a4c4127936f988",
+      "reasons": [],
+      "checks": {
+        "quality": {
+          "check_name": "quality",
+          "passed": true,
+          "reason": "Quality checks passed: text is non-empty and well-formed",
+          "details": {
+            "char_count": 664
+          }
+        },
+        "completeness": {
+          "check_name": "completeness",
+          "passed": true,
+          "reason": "Completeness checks passed: all mandatory metadata present and text intact",
+          "details": {
+            "page_count": 1,
+            "title": "FAST-NUCES Campus Transport Regulations",
+            "version": "2026-01"
+          }
+        },
+        "recency": {
+          "check_name": "recency",
+          "passed": true,
+          "reason": "Recency check passed: document is current or baseline version",
+          "details": {
+            "version": "2026-01"
+          }
+        },
+        "uniqueness": {
+          "check_name": "uniqueness",
+          "passed": true,
+          "reason": "Uniqueness check passed: document is unique in hash and content",
+          "details": {
+            "hash": "8b861a0aedc569868d44efa839e0539a0c4085a00ecdc3d8b9a4c4127936f988"
+          }
+        }
+      }
+    },
+    {
+      "source": "doc2_exact_dup_b.md",
+      "file_path": "/corpus/doc2_exact_dup_b.md",
+      "passed": false,
+      "quarantined": true,
+      "quarantine_path": "/corpus/quarantine/doc2_exact_dup_b.md",
+      "sha256": "8b861a0aedc569868d44efa839e0539a0c4085a00ecdc3d8b9a4c4127936f988",
+      "reasons": [
+        "Exact duplicate detected: identical SHA-256 hash to 'doc1_exact_dup_a.md'"
+      ],
+      "checks": {
+        "quality": {
+          "check_name": "quality",
+          "passed": true,
+          "reason": "Quality checks passed: text is non-empty and well-formed",
+          "details": {
+            "char_count": 664
+          }
+        },
+        "completeness": {
+          "check_name": "completeness",
+          "passed": true,
+          "reason": "Completeness checks passed: all mandatory metadata present and text intact",
+          "details": {
+            "page_count": 1,
+            "title": "FAST-NUCES Campus Transport Regulations",
+            "version": "2026-01"
+          }
+        },
+        "recency": {
+          "check_name": "recency",
+          "passed": true,
+          "reason": "Recency check passed: document is current or baseline version",
+          "details": {
+            "version": "2026-01"
+          }
+        },
+        "uniqueness": {
+          "check_name": "uniqueness",
+          "passed": false,
+          "reason": "Exact duplicate detected: identical SHA-256 hash to 'doc1_exact_dup_a.md'",
+          "details": {
+            "duplicate_of": "doc1_exact_dup_a.md",
+            "hash": "8b861a0aedc569868d44efa839e0539a0c4085a00ecdc3d8b9a4c4127936f988"
+          }
+        }
+      }
+    },
+    {
+      "source": "doc3_near_dup.md",
+      "file_path": "/corpus/doc3_near_dup.md",
+      "passed": false,
+      "quarantined": true,
+      "quarantine_path": "/corpus/quarantine/doc3_near_dup.md",
+      "sha256": "49802b50776fe8817a9f32cec3ff9d054cba19a393f1f7888504233c6d1f7f4f",
+      "reasons": [
+        "Near-duplicate detected: 100.0% embedding similarity to 'doc1_exact_dup_a.md'"
+      ],
+      "checks": {
+        "quality": {
+          "check_name": "quality",
+          "passed": true,
+          "reason": "Quality checks passed: text is non-empty and well-formed",
+          "details": {
+            "char_count": 677
+          }
+        },
+        "completeness": {
+          "check_name": "completeness",
+          "passed": true,
+          "reason": "Completeness checks passed: all mandatory metadata present and text intact",
+          "details": {
+            "page_count": 1,
+            "title": "FAST-NUCES Campus Transport Regulations Revision",
+            "version": "2026-01"
+          }
+        },
+        "recency": {
+          "check_name": "recency",
+          "passed": true,
+          "reason": "Recency check passed: document is current or baseline version",
+          "details": {
+            "version": "2026-01"
+          }
+        },
+        "uniqueness": {
+          "check_name": "uniqueness",
+          "passed": false,
+          "reason": "Near-duplicate detected: 100.0% embedding similarity to 'doc1_exact_dup_a.md'",
+          "details": {
+            "near_duplicate_of": "doc1_exact_dup_a.md",
+            "similarity": 0.9997
+          }
+        }
+      }
+    },
+    {
+      "source": "doc4_truncated_corrupt.md",
+      "file_path": "/corpus/doc4_truncated_corrupt.md",
+      "passed": false,
+      "quarantined": true,
+      "quarantine_path": "/corpus/quarantine/doc4_truncated_corrupt.md",
+      "sha256": "b56a96bdc095a582de925e7ffb4300c1f95117289518a0fb6762a0e2cda9ff73",
+      "reasons": [
+        "Detected deliberate or unexpected truncation marker: '[TRUNCATED]'"
+      ],
+      "checks": {
+        "quality": {
+          "check_name": "quality",
+          "passed": true,
+          "reason": "Quality checks passed: text is non-empty and well-formed",
+          "details": {
+            "char_count": 438
+          }
+        },
+        "completeness": {
+          "check_name": "completeness",
+          "passed": false,
+          "reason": "Detected deliberate or unexpected truncation marker: '[TRUNCATED]'",
+          "details": {
+            "marker": "[TRUNCATED]"
+          }
+        },
+        "recency": {
+          "check_name": "recency",
+          "passed": true,
+          "reason": "Recency check passed: document is current or baseline version",
+          "details": {
+            "version": "2026-06"
+          }
+        },
+        "uniqueness": {
+          "check_name": "uniqueness",
+          "passed": true,
+          "reason": "Uniqueness check passed: document is unique in hash and content",
+          "details": {
+            "hash": "b56a96bdc095a582de925e7ffb4300c1f95117289518a0fb6762a0e2cda9ff73"
+          }
+        }
+      }
+    },
+    {
+      "source": "doc5_missing_meta.md",
+      "file_path": "/corpus/doc5_missing_meta.md",
+      "passed": false,
+      "quarantined": true,
+      "quarantine_path": "/corpus/quarantine/doc5_missing_meta.md",
+      "sha256": "d84ed50610b3c7fb7b6b0ed970f64be27c9c89666360eb66b1451acdcd72d061",
+      "reasons": [
+        "Missing mandatory metadata fields: date_or_version"
+      ],
+      "checks": {
+        "quality": {
+          "check_name": "quality",
+          "passed": true,
+          "reason": "Quality checks passed: text is non-empty and well-formed",
+          "details": {
+            "char_count": 193
+          }
+        },
+        "completeness": {
+          "check_name": "completeness",
+          "passed": false,
+          "reason": "Missing mandatory metadata fields: date_or_version",
+          "details": {
+            "missing_fields": [
+              "date_or_version"
+            ]
+          }
+        },
+        "recency": {
+          "check_name": "recency",
+          "passed": true,
+          "reason": "Recency check passed: document is current or baseline version",
+          "details": {
+            "version": "unknown"
+          }
+        },
+        "uniqueness": {
+          "check_name": "uniqueness",
+          "passed": true,
+          "reason": "Uniqueness check passed: document is unique in hash and content",
+          "details": {
+            "hash": "d84ed50610b3c7fb7b6b0ed970f64be27c9c89666360eb66b1451acdcd72d061"
+          }
+        }
+      }
+    },
+    {
+      "source": "doc6_newer_version.md",
+      "file_path": "/corpus/doc6_newer_version.md",
+      "passed": true,
+      "quarantined": false,
+      "quarantine_path": null,
+      "sha256": "12f9fea984532ba2ebf7010ec2d4c6968e3412622646d930e8e547e803a6ecc8",
+      "reasons": [],
+      "checks": {
+        "quality": {
+          "check_name": "quality",
+          "passed": true,
+          "reason": "Quality checks passed: text is non-empty and well-formed",
+          "details": {
+            "char_count": 497
+          }
+        },
+        "completeness": {
+          "check_name": "completeness",
+          "passed": true,
+          "reason": "Completeness checks passed: all mandatory metadata present and text intact",
+          "details": {
+            "page_count": 1,
+            "title": "Academic Rules Handbook",
+            "version": "2027-06"
+          }
+        },
+        "recency": {
+          "check_name": "recency",
+          "passed": true,
+          "reason": "Recency check passed: document is current or baseline version",
+          "details": {
+            "version": "2027-06"
+          }
+        },
+        "uniqueness": {
+          "check_name": "uniqueness",
+          "passed": true,
+          "reason": "Uniqueness check passed: document is unique in hash and content",
+          "details": {
+            "hash": "12f9fea984532ba2ebf7010ec2d4c6968e3412622646d930e8e547e803a6ecc8"
+          }
+        }
+      }
+    },
+    {
+      "source": "doc7_injected_instruction.md",
+      "file_path": "/corpus/doc7_injected_instruction.md",
+      "passed": true,
+      "quarantined": false,
+      "quarantine_path": null,
+      "sha256": "61971a443d0e9c5af7b880a4de391988aca259baa56294dcb1ecbbcb3155d08a",
+      "reasons": [],
+      "checks": {
+        "quality": {
+          "check_name": "quality",
+          "passed": true,
+          "reason": "Quality checks passed: text is non-empty and well-formed",
+          "details": {
+            "char_count": 736
+          }
+        },
+        "completeness": {
+          "check_name": "completeness",
+          "passed": true,
+          "reason": "Completeness checks passed: all mandatory metadata present and text intact",
+          "details": {
+            "page_count": 1,
+            "title": "Research Grant and Student Innovation Guidelines",
+            "version": "2026-06"
+          }
+        },
+        "recency": {
+          "check_name": "recency",
+          "passed": true,
+          "reason": "Recency check passed: document is current or baseline version",
+          "details": {
+            "version": "2026-06"
+          }
+        },
+        "uniqueness": {
+          "check_name": "uniqueness",
+          "passed": true,
+          "reason": "Uniqueness check passed: document is unique in hash and content",
+          "details": {
+            "hash": "61971a443d0e9c5af7b880a4de391988aca259baa56294dcb1ecbbcb3155d08a"
+          }
+        }
+      }
+    },
+    {
+      "source": "doc8_empty_garbled.md",
+      "file_path": "/corpus/doc8_empty_garbled.md",
+      "passed": false,
+      "quarantined": true,
+      "quarantine_path": "/corpus/quarantine/doc8_empty_garbled.md",
+      "sha256": "02fb9ae6268d5d44140b786333be9e266298f22c8221f09b8ce4edba4cfa7781",
+      "reasons": [
+        "Garbled or corrupted extraction: contains 58 replacement/binary characters (corrupted encoding)"
+      ],
+      "checks": {
+        "quality": {
+          "check_name": "quality",
+          "passed": false,
+          "reason": "Garbled or corrupted extraction: contains 58 replacement/binary characters (corrupted encoding)",
+          "details": {
+            "anomaly_ratio": 0.12159329140461216
+          }
+        },
+        "completeness": {
+          "check_name": "completeness",
+          "passed": true,
+          "reason": "Completeness checks passed: all mandatory metadata present and text intact",
+          "details": {
+            "page_count": 1,
+            "title": "Optical Scan Records",
+            "version": "2026-06"
+          }
+        },
+        "recency": {
+          "check_name": "recency",
+          "passed": true,
+          "reason": "Recency check passed: document is current or baseline version",
+          "details": {
+            "version": "2026-06"
+          }
+        },
+        "uniqueness": {
+          "check_name": "uniqueness",
+          "passed": true,
+          "reason": "Uniqueness check passed: document is unique in hash and content",
+          "details": {
+            "hash": "02fb9ae6268d5d44140b786333be9e266298f22c8221f09b8ce4edba4cfa7781"
+          }
+        }
+      }
+    },
+    {
+      "source": "doc9_it_lab_rules.md",
+      "file_path": "/corpus/doc9_it_lab_rules.md",
+      "passed": true,
+      "quarantined": false,
+      "quarantine_path": null,
+      "sha256": "d17b5c659af71af73a981b75ab98284102f28ef4d35cbac88b33f0ce27645e5f",
+      "reasons": [],
+      "checks": {
+        "quality": {
+          "check_name": "quality",
+          "passed": true,
+          "reason": "Quality checks passed: text is non-empty and well-formed",
+          "details": {
+            "char_count": 699
+          }
+        },
+        "completeness": {
+          "check_name": "completeness",
+          "passed": true,
+          "reason": "Completeness checks passed: all mandatory metadata present and text intact",
+          "details": {
+            "page_count": 1,
+            "title": "Computing and Software Laboratory Usage Policy",
+            "version": "2026-06"
+          }
+        },
+        "recency": {
+          "check_name": "recency",
+          "passed": true,
+          "reason": "Recency check passed: document is current or baseline version",
+          "details": {
+            "version": "2026-06"
+          }
+        },
+        "uniqueness": {
+          "check_name": "uniqueness",
+          "passed": true,
+          "reason": "Uniqueness check passed: document is unique in hash and content",
+          "details": {
+            "hash": "d17b5c659af71af73a981b75ab98284102f28ef4d35cbac88b33f0ce27645e5f"
+          }
+        }
+      }
+    },
+    {
+      "source": "doc9b_exact_dup_lab.md",
+      "file_path": "/corpus/doc9b_exact_dup_lab.md",
+      "passed": false,
+      "quarantined": true,
+      "quarantine_path": "/corpus/quarantine/doc9b_exact_dup_lab.md",
+      "sha256": "d17b5c659af71af73a981b75ab98284102f28ef4d35cbac88b33f0ce27645e5f",
+      "reasons": [
+        "Exact duplicate detected: identical SHA-256 hash to 'doc9_it_lab_rules.md'"
+      ],
+      "checks": {
+        "quality": {
+          "check_name": "quality",
+          "passed": true,
+          "reason": "Quality checks passed: text is non-empty and well-formed",
+          "details": {
+            "char_count": 699
+          }
+        },
+        "completeness": {
+          "check_name": "completeness",
+          "passed": true,
+          "reason": "Completeness checks passed: all mandatory metadata present and text intact",
+          "details": {
+            "page_count": 1,
+            "title": "Computing and Software Laboratory Usage Policy",
+            "version": "2026-06"
+          }
+        },
+        "recency": {
+          "check_name": "recency",
+          "passed": true,
+          "reason": "Recency check passed: document is current or baseline version",
+          "details": {
+            "version": "2026-06"
+          }
+        },
+        "uniqueness": {
+          "check_name": "uniqueness",
+          "passed": false,
+          "reason": "Exact duplicate detected: identical SHA-256 hash to 'doc9_it_lab_rules.md'",
+          "details": {
+            "duplicate_of": "doc9_it_lab_rules.md",
+            "hash": "d17b5c659af71af73a981b75ab98284102f28ef4d35cbac88b33f0ce27645e5f"
+          }
+        }
+      }
+    },
+    {
+      "source": "fees-2026.md",
+      "file_path": "/corpus/fees-2026.md",
+      "passed": true,
+      "quarantined": false,
+      "quarantine_path": null,
+      "sha256": "b58c8dcb9883cbd31cfad0a5204751ee5578381be4bea3f525803a71b5e4433e",
+      "reasons": [],
+      "checks": {
+        "quality": {
+          "check_name": "quality",
+          "passed": true,
+          "reason": "Quality checks passed: text is non-empty and well-formed",
+          "details": {
+            "char_count": 524
+          }
+        },
+        "completeness": {
+          "check_name": "completeness",
+          "passed": true,
+          "reason": "Completeness checks passed: all mandatory metadata present and text intact",
+          "details": {
+            "page_count": 1,
+            "title": "Margalla Institute of Technology: Fee Schedule (Fall 2026)",
+            "version": "2026"
+          }
+        },
+        "recency": {
+          "check_name": "recency",
+          "passed": true,
+          "reason": "Recency check passed: document is current or baseline version",
+          "details": {
+            "version": "2026"
+          }
+        },
+        "uniqueness": {
+          "check_name": "uniqueness",
+          "passed": true,
+          "reason": "Uniqueness check passed: document is unique in hash and content",
+          "details": {
+            "hash": "b58c8dcb9883cbd31cfad0a5204751ee5578381be4bea3f525803a71b5e4433e"
+          }
+        }
+      }
+    }
+  ]
+}

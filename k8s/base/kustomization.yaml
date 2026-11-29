@@ -3,9 +3,16 @@ kind: Kustomization
 
 namespace: rahbar
 
+# Applied explicitly, not here (see k8s/README.md):
+#   api-candidate-deployment.yaml  needs the candidate collection first
+#   indexer-candidate-job.yaml     builds the candidate collection
+#   eval-job.yaml / ../eval-job.yaml  run on demand; a Job's spec is immutable
 resources:
   - namespace.yaml
   - configmap.yaml
+  - traces-pvc.yaml
+  - corpus-pvc.yaml
+  - eval-results-pvc.yaml
   - services.yaml
   - chroma-statefulset.yaml
   - redis.yaml

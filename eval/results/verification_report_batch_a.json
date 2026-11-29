@@ -1,0 +1,329 @@
+{
+  "timestamp": "2026-11-28T13:32:51Z",
+  "total_documents": 7,
+  "passed_count": 5,
+  "quarantined_count": 2,
+  "documents": [
+    {
+      "source": "Academic_Rules_Handbook_2026.md",
+      "file_path": "/tmp/tmpxt19gec2/corpus_a/Academic_Rules_Handbook_2026.md",
+      "passed": true,
+      "quarantined": false,
+      "quarantine_path": null,
+      "sha256": "1a7f72f6f67824d8f4a712242a4bff6ff605728c25361cc71143c65c31903965",
+      "reasons": [],
+      "checks": {
+        "quality": {
+          "check_name": "quality",
+          "passed": true,
+          "reason": "Quality checks passed: text is non-empty and well-formed",
+          "details": {
+            "char_count": 2994
+          }
+        },
+        "completeness": {
+          "check_name": "completeness",
+          "passed": true,
+          "reason": "Completeness checks passed: all mandatory metadata present and text intact",
+          "details": {
+            "page_count": 1,
+            "title": "FAST National University of Computer & Emerging Sciences: Academic Rules Handbook (2026 Edition)",
+            "version": "2026-06"
+          }
+        },
+        "recency": {
+          "check_name": "recency",
+          "passed": true,
+          "reason": "Recency check passed: document is current or baseline version",
+          "details": {
+            "version": "2026-06"
+          }
+        },
+        "uniqueness": {
+          "check_name": "uniqueness",
+          "passed": true,
+          "reason": "Uniqueness check passed: document is unique in hash and content",
+          "details": {
+            "hash": "1a7f72f6f67824d8f4a712242a4bff6ff605728c25361cc71143c65c31903965"
+          }
+        }
+      }
+    },
+    {
+      "source": "Fee_Structure_2026.md",
+      "file_path": "/tmp/tmpxt19gec2/corpus_a/Fee_Structure_2026.md",
+      "passed": true,
+      "quarantined": false,
+      "quarantine_path": null,
+      "sha256": "01543b1e84ec2ea2fa867f148a0331f5bf8aee7688d5756847d105f12a7745d4",
+      "reasons": [],
+      "checks": {
+        "quality": {
+          "check_name": "quality",
+          "passed": true,
+          "reason": "Quality checks passed: text is non-empty and well-formed",
+          "details": {
+            "char_count": 671
+          }
+        },
+        "completeness": {
+          "check_name": "completeness",
+          "passed": true,
+          "reason": "Completeness checks passed: all mandatory metadata present and text intact",
+          "details": {
+            "page_count": 1,
+            "title": "University Fee Structure (2026-27)",
+            "version": "2026-27"
+          }
+        },
+        "recency": {
+          "check_name": "recency",
+          "passed": true,
+          "reason": "Recency check passed: document is current or baseline version",
+          "details": {
+            "version": "2026-27"
+          }
+        },
+        "uniqueness": {
+          "check_name": "uniqueness",
+          "passed": true,
+          "reason": "Uniqueness check passed: document is unique in hash and content",
+          "details": {
+            "hash": "01543b1e84ec2ea2fa867f148a0331f5bf8aee7688d5756847d105f12a7745d4"
+          }
+        }
+      }
+    },
+    {
+      "source": "Student_Handbook_2026.md",
+      "file_path": "/tmp/tmpxt19gec2/corpus_a/Student_Handbook_2026.md",
+      "passed": true,
+      "quarantined": false,
+      "quarantine_path": null,
+      "sha256": "47020cffd5b5fe577d5967a9850ccd472a9ae8987a1eb8787accb9a0feec65d1",
+      "reasons": [],
+      "checks": {
+        "quality": {
+          "check_name": "quality",
+          "passed": true,
+          "reason": "Quality checks passed: text is non-empty and well-formed",
+          "details": {
+            "char_count": 358
+          }
+        },
+        "completeness": {
+          "check_name": "completeness",
+          "passed": true,
+          "reason": "Completeness checks passed: all mandatory metadata present and text intact",
+          "details": {
+            "page_count": 1,
+            "title": "Student Handbook 2026",
+            "version": "2026-06"
+          }
+        },
+        "recency": {
+          "check_name": "recency",
+          "passed": true,
+          "reason": "Recency check passed: document is current or baseline version",
+          "details": {
+            "version": "2026-06"
+          }
+        },
+        "uniqueness": {
+          "check_name": "uniqueness",
+          "passed": true,
+          "reason": "Uniqueness check passed: document is unique in hash and content",
+          "details": {
+            "hash": "47020cffd5b5fe577d5967a9850ccd472a9ae8987a1eb8787accb9a0feec65d1"
+          }
+        }
+      }
+    },
+    {
+      "source": "Undergraduate-Academic-Rules-Aug-2023.md",
+      "file_path": "/tmp/tmpxt19gec2/corpus_a/Undergraduate-Academic-Rules-Aug-2023.md",
+      "passed": false,
+      "quarantined": true,
+      "quarantine_path": "/tmp/tmpxt19gec2/q_a/Undergraduate-Academic-Rules-Aug-2023.md",
+      "sha256": "502f48fbb85dd57aef91829df13255ee6ad6d1f38863bfc1dd3b2839475ca5bb",
+      "reasons": [
+        "Document is marked superseded (version 2023-08)"
+      ],
+      "checks": {
+        "quality": {
+          "check_name": "quality",
+          "passed": true,
+          "reason": "Quality checks passed: text is non-empty and well-formed",
+          "details": {
+            "char_count": 332
+          }
+        },
+        "completeness": {
+          "check_name": "completeness",
+          "passed": true,
+          "reason": "Completeness checks passed: all mandatory metadata present and text intact",
+          "details": {
+            "page_count": 1,
+            "title": "Undergraduate Academic Rules (August 2023 Edition - Superseded)",
+            "version": "2023-08"
+          }
+        },
+        "recency": {
+          "check_name": "recency",
+          "passed": false,
+          "reason": "Document is marked superseded (version 2023-08)",
+          "details": {
+            "superseded": true,
+            "current_version": "2023-08"
+          }
+        },
+        "uniqueness": {
+          "check_name": "uniqueness",
+          "passed": true,
+          "reason": "Uniqueness check passed: document is unique in hash and content",
+          "details": {
+            "hash": "502f48fbb85dd57aef91829df13255ee6ad6d1f38863bfc1dd3b2839475ca5bb"
+          }
+        }
+      }
+    },
+    {
+      "source": "academic-rules-2023.md",
+      "file_path": "/tmp/tmpxt19gec2/corpus_a/academic-rules-2023.md",
+      "passed": false,
+      "quarantined": true,
+      "quarantine_path": "/tmp/tmpxt19gec2/q_a/academic-rules-2023.md",
+      "sha256": "99f3a69dea174a211ee4b6330ea52b6d87cec09cfa1f4957d0e4061177b14c6c",
+      "reasons": [
+        "Document is marked superseded (version 2023)"
+      ],
+      "checks": {
+        "quality": {
+          "check_name": "quality",
+          "passed": true,
+          "reason": "Quality checks passed: text is non-empty and well-formed",
+          "details": {
+            "char_count": 832
+          }
+        },
+        "completeness": {
+          "check_name": "completeness",
+          "passed": true,
+          "reason": "Completeness checks passed: all mandatory metadata present and text intact",
+          "details": {
+            "page_count": 1,
+            "title": "Margalla Institute of Technology: Academic Rules (2023 edition)",
+            "version": "2023"
+          }
+        },
+        "recency": {
+          "check_name": "recency",
+          "passed": false,
+          "reason": "Document is marked superseded (version 2023)",
+          "details": {
+            "superseded": true,
+            "current_version": "2023"
+          }
+        },
+        "uniqueness": {
+          "check_name": "uniqueness",
+          "passed": true,
+          "reason": "Uniqueness check passed: document is unique in hash and content",
+          "details": {
+            "hash": "99f3a69dea174a211ee4b6330ea52b6d87cec09cfa1f4957d0e4061177b14c6c"
+          }
+        }
+      }
+    },
+    {
+      "source": "academic-rules-2026.md",
+      "file_path": "/tmp/tmpxt19gec2/corpus_a/academic-rules-2026.md",
+      "passed": true,
+      "quarantined": false,
+      "quarantine_path": null,
+      "sha256": "5a82b47093b70ed8d16e9ec4abb748cbb27bd880809a02996040be885f88a92b",
+      "reasons": [],
+      "checks": {
+        "quality": {
+          "check_name": "quality",
+          "passed": true,
+          "reason": "Quality checks passed: text is non-empty and well-formed",
+          "details": {
+            "char_count": 1016
+          }
+        },
+        "completeness": {
+          "check_name": "completeness",
+          "passed": true,
+          "reason": "Completeness checks passed: all mandatory metadata present and text intact",
+          "details": {
+            "page_count": 1,
+            "title": "Margalla Institute of Technology: Academic Rules (2026 edition)",
+            "version": "2026"
+          }
+        },
+        "recency": {
+          "check_name": "recency",
+          "passed": true,
+          "reason": "Recency check passed: document is current or baseline version",
+          "details": {
+            "version": "2026"
+          }
+        },
+        "uniqueness": {
+          "check_name": "uniqueness",
+          "passed": true,
+          "reason": "Uniqueness check passed: document is unique in hash and content",
+          "details": {
+            "hash": "5a82b47093b70ed8d16e9ec4abb748cbb27bd880809a02996040be885f88a92b"
+          }
+        }
+      }
+    },
+    {
+      "source": "fees-2026.md",
+      "file_path": "/tmp/tmpxt19gec2/corpus_a/fees-2026.md",
+      "passed": true,
+      "quarantined": false,
+      "quarantine_path": null,
+      "sha256": "b58c8dcb9883cbd31cfad0a5204751ee5578381be4bea3f525803a71b5e4433e",
+      "reasons": [],
+      "checks": {
+        "quality": {
+          "check_name": "quality",
+          "passed": true,
+          "reason": "Quality checks passed: text is non-empty and well-formed",
+          "details": {
+            "char_count": 524
+          }
+        },
+        "completeness": {
+          "check_name": "completeness",
+          "passed": true,
+          "reason": "Completeness checks passed: all mandatory metadata present and text intact",
+          "details": {
+            "page_count": 1,
+            "title": "Margalla Institute of Technology: Fee Schedule (Fall 2026)",
+            "version": "2026"
+          }
+        },
+        "recency": {
+          "check_name": "recency",
+          "passed": true,
+          "reason": "Recency check passed: document is current or baseline version",
+          "details": {
+            "version": "2026"
+          }
+        },
+        "uniqueness": {
+          "check_name": "uniqueness",
+          "passed": true,
+          "reason": "Uniqueness check passed: document is unique in hash and content",
+          "details": {
+            "hash": "b58c8dcb9883cbd31cfad0a5204751ee5578381be4bea3f525803a71b5e4433e"
+          }
+        }
+      }
+    }
+  ]
+}

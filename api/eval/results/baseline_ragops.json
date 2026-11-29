@@ -1,0 +1,217 @@
+{
+  "timestamp": "2026-11-28T14:39:14Z",
+  "golden_path": "eval/golden.jsonl",
+  "api_url": "http://api:8000",
+  "mode": "live",
+  "module_level": {
+    "level": "module_level_embedding",
+    "embed_backend": "ollama:nomic-embed-text",
+    "paraphrase_pair_count": 15,
+    "mean_paraphrase_similarity": 0.7342,
+    "unrelated_pair_count": 15,
+    "mean_unrelated_similarity": 0.4481,
+    "separation_gap": 0.2861,
+    "latency_per_chunk_ms": 123.48,
+    "determinism_max_diff": 0.0,
+    "is_deterministic": true,
+    "sample_paraphrase_sims": [
+      0.714,
+      0.725,
+      0.724,
+      0.757,
+      0.807
+    ],
+    "sample_unrelated_sims": [
+      0.471,
+      0.395,
+      0.47,
+      0.421,
+      0.395
+    ]
+  },
+  "component_level": {
+    "level": "component_level_retrieval",
+    "golden_question_count": 32,
+    "mode": "live",
+    "api_url": "http://api:8000",
+    "baseline_metrics": {
+      "recall@3": 0.7857,
+      "recall@5": 0.7857,
+      "MRR": 0.8095,
+      "nDCG@5": 0.7911
+    },
+    "noisy_metrics": {
+      "recall@3": 0.7619,
+      "recall@5": 0.7857,
+      "MRR": 0.7857,
+      "nDCG@5": 0.7677
+    },
+    "deltas": {
+      "delta_recall@3": -0.0238,
+      "delta_recall@5": 0.0,
+      "delta_MRR": -0.0238,
+      "delta_nDCG@5": -0.0234
+    }
+  },
+  "end_to_end_level": {
+    "level": "end_to_end_generation",
+    "total_evaluated": 32,
+    "mean_faithfulness": 0.8263,
+    "citation_validity": 1.0,
+    "abstention_correctness": 1.0,
+    "latency_p50_ms": 40595.43,
+    "latency_p95_ms": 62877.12,
+    "judge_agreement": {
+      "sample_count": 8,
+      "agreements": 6,
+      "agreement_rate": 0.75,
+      "comparisons": [
+        {
+          "id": "h01",
+          "question": "What is the minimum attendance required?",
+          "human_label": true,
+          "judge_label": false,
+          "term_overlap_ratio": 0.375,
+          "agreed": false
+        },
+        {
+          "id": "h02",
+          "question": "What CGPA causes an academic warning?",
+          "human_label": true,
+          "judge_label": true,
+          "term_overlap_ratio": 0.857,
+          "agreed": true
+        },
+        {
+          "id": "h03",
+          "question": "What is the degree completion duration?",
+          "human_label": true,
+          "judge_label": true,
+          "term_overlap_ratio": 0.714,
+          "agreed": true
+        },
+        {
+          "id": "h04",
+          "question": "What is the course repeat policy?",
+          "human_label": false,
+          "judge_label": false,
+          "term_overlap_ratio": 0.375,
+          "agreed": true
+        },
+        {
+          "id": "h05",
+          "question": "What is the tuition fee per credit hour?",
+          "human_label": true,
+          "judge_label": true,
+          "term_overlap_ratio": 0.833,
+          "agreed": true
+        },
+        {
+          "id": "h06",
+          "question": "What are the Generative AI rules?",
+          "human_label": false,
+          "judge_label": false,
+          "term_overlap_ratio": 0.222,
+          "agreed": true
+        },
+        {
+          "id": "h07",
+          "question": "When can a student withdraw with grade W?",
+          "human_label": true,
+          "judge_label": false,
+          "term_overlap_ratio": 0.625,
+          "agreed": false
+        },
+        {
+          "id": "h08",
+          "question": "What is the textbook borrowing limit?",
+          "human_label": true,
+          "judge_label": true,
+          "term_overlap_ratio": 0.857,
+          "agreed": true
+        }
+      ]
+    },
+    "mode": "live",
+    "api_url": "http://api:8000",
+    "request_errors": []
+  },
+  "stochasticity": {
+    "differences": {
+      "paraphrase_sim_diff": 0.0,
+      "unrelated_sim_diff": 0.0,
+      "recall@3_diff": 0.0,
+      "recall@5_diff": 0.0,
+      "MRR_diff": 0.0,
+      "nDCG@5_diff": 0.0,
+      "faithfulness_diff": 0.0227,
+      "abstention_diff": 0.0,
+      "citation_diff": 0.0,
+      "latency_p95_diff_ms": 3348.18
+    },
+    "max_variance": 3348.18,
+    "explanation": "Zero algorithmic variance across deterministic metrics (retrieval recall, MRR, nDCG, and citations). Minor millisecond timing differences observed in latency percentiles due to OS thread scheduling and I/O wait."
+  },
+  "release_gate": {
+    "passed": false,
+    "checks": [
+      {
+        "rule": "recall@5 maximum drop",
+        "baseline": 0.7857,
+        "candidate": 0.7857,
+        "observed_drop": 0.0,
+        "allowed_drop": 0.02,
+        "passed": true,
+        "detail": "Drop of +0.0000 (Allowed: <= 0.02)"
+      },
+      {
+        "rule": "recall@5 absolute minimum",
+        "baseline": 0.7857,
+        "candidate": 0.7857,
+        "required_min": 0.7,
+        "passed": true,
+        "detail": "Observed 0.7857 (Required: >= 0.7000)"
+      },
+      {
+        "rule": "Citation grounding validity",
+        "baseline": 1.0,
+        "candidate": 1.0,
+        "required_min": 0.95,
+        "passed": true,
+        "detail": "Observed 100.00% (Required: >= 95%)"
+      },
+      {
+        "rule": "Honest abstention correctness",
+        "baseline": 1.0,
+        "candidate": 1.0,
+        "required_min": 1.0,
+        "passed": true,
+        "detail": "Observed 100.00% (Required: >= 100%)"
+      },
+      {
+        "rule": "p95 Latency SLA",
+        "baseline": 15.56,
+        "candidate": 62877.12,
+        "allowed_max": 30000.0,
+        "passed": false,
+        "detail": "Observed 62877.12ms (Allowed: <= 30000.0ms)"
+      },
+      {
+        "rule": "Faithfulness floor",
+        "baseline": 1.0,
+        "candidate": 0.8263,
+        "required_min": 0.5,
+        "passed": true,
+        "detail": "Observed 82.63% (Required: >= 50%)"
+      }
+    ],
+    "thresholds": {
+      "max_recall5_drop": 0.02,
+      "min_recall5": 0.7,
+      "min_citation_validity": 0.95,
+      "min_abstention_correctness": 1.0,
+      "max_p95_latency_ms": 30000.0,
+      "min_faithfulness": 0.5
+    }
+  }
+}

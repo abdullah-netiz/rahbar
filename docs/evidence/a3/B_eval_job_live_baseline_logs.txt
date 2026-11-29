@@ -1,0 +1,60 @@
+baseline: eval/results/baseline_ragops.json
+
+==============================================================================
+        RAHBAR RAGOps: THREE-LEVEL OFFLINE EVALUATION BENCHMARK
+==============================================================================
+
+[LEVEL 1: MODULE LEVEL (EMBEDDING)]
+  • Paraphrase Pairs (N=15):  Mean Cosine = 0.7342
+  • Unrelated Pairs  (N=15):  Mean Cosine = 0.4481
+  • Embedding Separation Gap:    0.2861  (Optimal > 0.40)
+  • Latency per Chunk:           123.48 ms
+  • Determinism Max Coord Diff:  0.00000000 (Deterministic: True)
+
+[LEVEL 2: COMPONENT LEVEL (RETRIEVAL OVER GOLDEN SET)]
+  Metric        Clean Baseline    With Query Noise    Delta (Noise Impact)
+  ---------     --------------    ----------------    --------------------
+  recall@3      0.7857            0.7619              -0.0238
+  recall@5      0.7857            0.7857              +0.0000
+  MRR           0.8095            0.7857              -0.0238
+  nDCG@5        0.7911            0.7677              -0.0234
+
+[LEVEL 3: END-TO-END LEVEL (GENERATION & GROUNDING)]
+  • Total Golden Questions:      32
+  • Faithfulness (Grounding):    0.8263  (82.6%)
+  • Abstention Correctness:      1.0000  (Required 100.0%)
+  • Citation Grounding Validity: 1.0000  (100.0%)
+  • Latency p50:                 40595.43 ms
+  • Latency p95:                 62877.12 ms
+  • Human vs Judge Agreement:    6/8 (75.0%)
+
+[STOCHASTICITY VARIANCE CHECK (2 RUNS WITH FIXED SEED)]
+  • recall@5 diff:               0.000000
+  • Faithfulness diff:           0.022700
+  • Abstention diff:             0.000000
+  • Latency p95 diff:            3348.18 ms
+  • Assessment:                  Zero algorithmic variance across deterministic metrics (retrieval recall, MRR, nDCG, and citations). Minor millisecond timing differences observed in latency percentiles due to OS thread scheduling and I/O wait.
+==============================================================================
+
+Full results written to: /eval-results/ragops_eval_20261128_135737.json
+Updated latest results at: /eval-results/ragops_eval_latest.json
+
+
+==============================================================================
+                RAHBAR RAGOps: RELEASE GATE VERIFICATION
+==============================================================================
+Candidate:  /eval-results/ragops_eval_latest.json
+Baseline:   eval/results/baseline_ragops.json
+Decision:   [91mFAIL (RELEASE BLOCKED)[0m
+------------------------------------------------------------------------------
+Rule Description                 Baseline   Candidate  Status   Detail
+----------------                 --------   ---------  ------   ------
+recall@5 maximum drop            0.7857     0.7857     ✓ PASS   Drop of +0.0000 (Allowed: <= 0.02)
+recall@5 absolute minimum        0.7857     0.7857     ✓ PASS   Observed 0.7857 (Required: >= 0.7000)
+Citation grounding validity      1.0000     1.0000     ✓ PASS   Observed 100.00% (Required: >= 95%)
+Honest abstention correctness    1.0000     1.0000     ✓ PASS   Observed 100.00% (Required: >= 100%)
+p95 Latency SLA                  15.5600    62877.1200 ✗ FAIL   Observed 62877.12ms (Allowed: <= 30000.0ms)
+Faithfulness floor               1.0000     0.8263     ✓ PASS   Observed 82.63% (Required: >= 50%)
+==============================================================================
+
+[GATE DECISION] REJECTED: Candidate evaluation failed one or more release gate checks.

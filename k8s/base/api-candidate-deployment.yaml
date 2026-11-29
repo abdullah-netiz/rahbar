@@ -1,0 +1,120 @@
+# F3 candidate: a second Deployment with its own Service (api-candidate-svc) and its
+# own collection (rahbar-candidate, filled by k8s/base/indexer-candidate-job.yaml).
+# It runs the same image as the live API: the C1 change is configuration (chunking,
+# top-k, ...), so it lives in the collection and in the env below, not in the image.
+# Not part of kustomization.yaml: apply it explicitly once the candidate collection
+# exists, otherwise /readyz (non-empty collection) keeps it NotReady.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-candidate
+  namespace: rahbar
+  labels:
+    app.kubernetes.io/name: api-candidate
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: api-candidate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: api-candidate
+    spec:
+      terminationGracePeriodSeconds: 30
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      containers:
+        - name: api-candidate
+          image: rahbar-api:dev
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/bin/sleep", "5"]
+          ports:
+            - containerPort: 8000
+              name: http
+          envFrom:
+            - configMapRef:
+                name: rahbar-config
+          env:
+            - name: CHROMA_COLLECTION
+              value: "rahbar-candidate"
+            # Add the C1 query-time change here if it is one (e.g. TOP_K), e.g.:
+            # - name: TOP_K
+            #   value: "3"
+            - name: LLM_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: rahbar-secret
+                  key: LLM_API_KEY
+                  optional: true
+          # F5: same measured profile as the live API (peak 527m CPU, 363 MiB).
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              cpu: 1000m
+              memory: 1Gi
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: 8000
+            failureThreshold: 30
+            periodSeconds: 2
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8000
+            periodSeconds: 20
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8000
+            periodSeconds: 10
+            failureThreshold: 3
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: traces-data
+              mountPath: /traces
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: traces-data
+          persistentVolumeClaim:
+            claimName: traces-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-candidate-svc
+  namespace: rahbar
+  labels:
+    app.kubernetes.io/name: api-candidate
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+  selector:
+    app.kubernetes.io/name: api-candidate

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+
 from .models import Chunk, Document
 
 
@@ -29,7 +30,7 @@ def _detect_heading(line: str) -> str | None:
     if s.startswith("#"):
         return s.lstrip("#").strip()
     # Explicit section/chapter keywords
-    if re.match(r"^(Chapter|Section|Part|Clause)\s+\d+.*", s, re.I) and len(s) < 80:
+    if re.match(r"^(Chapter|Section|Part|Clause)\s+\d+.*", s, re.IGNORECASE) and len(s) < 80:
         return s
     # Numbered heading pattern: e.g. "1. Attendance", "5.4 Academic Warning", "2. Academic warning"
     # Key criteria: relatively short (< 70 chars), doesn't end with a period, or has no long sentence punctuation

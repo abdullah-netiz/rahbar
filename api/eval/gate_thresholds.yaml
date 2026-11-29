@@ -1,0 +1,23 @@
+# RAGOps Release Gate Thresholds (Assignment 03 Part C2 & F2).
+# Evaluates candidate pipeline changes against the committed baseline across all 3 levels.
+
+release_gate:
+  # 1. Retrieval Quality: recall@5 must not drop by more than 2 percentage points (0.02)
+  max_recall5_drop: 0.02
+  min_recall5: 0.70
+
+  # 2. Hallucination & Grounding: citation validity must remain >= 95%
+  min_citation_validity: 0.95
+
+  # 3. Honest Abstention: must-abstain questions must be correctly refused.
+  #    Not lower than the baseline (assignment C2); the spec's correct behaviour is to abstain.
+  min_abstention_correctness: 1.0
+
+  # 4. Latency SLA, from the live baseline (eval/results/live/, CPU-only Ollama,
+  #    llama3.2:3b): p50 40.6 s, p95 62.9 s, run-to-run p95 difference 3.3 s.
+  #    90 s = baseline p95 + ~40% headroom: normal variance passes, a candidate that
+  #    makes generation materially slower (longer prompts, bigger model) fails.
+  max_p95_latency_ms: 90000.0
+
+  # 5. Faithfulness Floor: fraction of answer terms supported by retrieved context (>= 50%)
+  min_faithfulness: 0.50

@@ -37,9 +37,18 @@ class SemanticCache:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
         self._redis_client: Any = None
+        self._redis_disabled: bool = False
         self._memory_cache: dict[str, dict[str, Any]] = {}  # fallback if redis offline
 
     def _get_client(self) -> Any:
+        import os
+
+        if self._redis_disabled:
+            return None
+        if os.environ.get("RETRIEVER") == "stub" or os.environ.get("REDIS_HOST") == "none":
+            self._redis_disabled = True
+            return None
+
         if self._redis_client is None:
             try:
                 import redis
@@ -47,14 +56,15 @@ class SemanticCache:
                 self._redis_client = redis.Redis(
                     host=self.settings.redis_host,
                     port=self.settings.redis_port,
-                    socket_connect_timeout=2.0,
-                    socket_timeout=2.0,
+                    socket_connect_timeout=0.5,
+                    socket_timeout=0.5,
                     decode_responses=True,
                 )
                 self._redis_client.ping()
             except Exception as exc:
                 log.debug("Redis connection not available; using in-memory cache fallback: %s", exc)
                 self._redis_client = None
+                self._redis_disabled = True
         return self._redis_client
 
     def _generation_key(self) -> str:

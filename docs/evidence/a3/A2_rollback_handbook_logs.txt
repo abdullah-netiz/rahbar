@@ -1,0 +1,9 @@
+{"ts": "2026-11-28T16:29:08Z", "logger": "rahbar.indexer", "msg": "indexer starting", "dummy": false, "embed_model": "nomic-embed-text", "collection": "rahbar", "chroma": "chroma:8000", "pod": "rollback-handbook-7lsfr"}
+{"ts": "2026-11-28T16:29:08Z", "logger": "rahbar.indexer", "msg": "restored archived document, triggering incremental update (recency bypass)", "source": "Academic_Rules_Handbook_2026.md"}
+{"ts": "2026-11-28T16:29:09Z", "logger": "rahbar.indexer", "msg": "chunk_count_by_source (previous state)", "counts": {"Fee_Structure_2026.md": 4, "Student_Handbook_2026.md": 1, "fees-2026.md": 3, "doc10_library_policy.md": 3, "doc1_exact_dup_a.md": 3, "doc6_newer_version.md": 2, "doc7_injected_instruction.md": 2, "doc9_it_lab_rules.md": 3}}
+{"ts": "2026-11-28T16:29:09Z", "logger": "rahbar.indexer", "msg": "chunked document", "source": "Academic_Rules_Handbook_2026.md", "chunks": 9, "modified": false}
+{"ts": "2026-11-28T16:29:09Z", "logger": "rahbar.indexer", "msg": "deleted document detected; purging orphan chunks from vector store", "source": "doc6_newer_version.md"}
+{"ts": "2026-11-28T16:29:09Z", "logger": "rahbar.indexer", "msg": "incremental update plan", "new_or_modified_docs": 1, "chunks_to_embed": 9, "sources_to_replace": [], "deleted_sources": ["doc6_newer_version.md"]}
+{"ts": "2026-11-28T16:29:49Z", "logger": "rahbar.indexer", "msg": "chroma chunk_count_by_source", "counts": {"Academic_Rules_Handbook_2026.md": 9, "Fee_Structure_2026.md": 2, "Student_Handbook_2026.md": 1, "doc10_library_policy.md": 3, "doc1_exact_dup_a.md": 3, "doc7_injected_instruction.md": 2, "doc9_it_lab_rules.md": 3, "fees-2026.md": 3}, "orphan_counts": {"doc6_newer_version.md": 0}}
+{"ts": "2026-11-28T16:29:49Z", "logger": "rahbar.indexer", "msg": "index state saved", "state_path": "/corpus/.index_state.json", "total_tracked": 8}
+{"ts": "2026-11-28T16:29:49Z", "logger": "rahbar.indexer", "msg": "indexer finished", "chunks": 1, "seconds": 41.1}

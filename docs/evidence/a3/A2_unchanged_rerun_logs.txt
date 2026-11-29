@@ -1,0 +1,5 @@
+{"ts": "2026-11-28T13:50:20Z", "logger": "rahbar.indexer", "msg": "indexer starting", "dummy": false, "embed_model": "nomic-embed-text", "collection": "rahbar", "chroma": "chroma:8000", "pod": "reindex-unchanged-75wl6"}
+{"ts": "2026-11-28T13:50:29Z", "logger": "rahbar.indexer", "msg": "verification report written", "total": 4, "passed": 4, "quarantined": 0, "report": "/corpus/verification_report.json"}
+{"ts": "2026-11-28T13:50:29Z", "logger": "rahbar.indexer", "msg": "chunk_count_by_source (previous state)", "counts": {"Academic_Rules_Handbook_2026.md": 9, "Fee_Structure_2026.md": 2, "Student_Handbook_2026.md": 1, "fees-2026.md": 3}}
+{"ts": "2026-11-28T13:50:29Z", "logger": "rahbar.indexer", "msg": "incremental update: unchanged corpus detected, embedded exactly 0 chunks", "chunks_embedded": 0}
+{"ts": "2026-11-28T13:50:29Z", "logger": "rahbar.indexer", "msg": "indexer finished", "chunks": 0, "seconds": 9.2}

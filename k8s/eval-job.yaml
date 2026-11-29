@@ -1,0 +1,62 @@
+# F2: the Part B suite as a Job against the live API. Exits non-zero (Job Failed)
+# when the release gate fails.  kubectl apply -f k8s/eval-job.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: eval-suite
+  namespace: rahbar
+  labels:
+    app.kubernetes.io/name: eval-suite
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: eval-suite
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      containers:
+        - name: eval
+          image: rahbar-api:dev
+          imagePullPolicy: IfNotPresent
+          # Live mode: Level 2 calls http://api:8000/api/retrieve and Level 3 calls /api/ask, so the
+          # suite scores that Deployment's real retriever, collection and LLM. The gate
+          # compares against the live baseline on the volume when it exists (promoted
+          # from a live run), else against the baseline baked into the image.
+          # Thresholds come from the rahbar-config ConfigMap (envFrom), not the image.
+          command: ["sh", "-c"]
+          args:
+            - |
+              B=/eval-results/baseline_ragops.json
+              [ -f "$B" ] || B=eval/results/baseline_ragops.json
+              echo "baseline: $B"
+              exec python eval/run_ragops_eval.py --golden eval/golden.jsonl                 --api-url http://api:8000 --output-dir /eval-results                 --gate eval/gate_thresholds.yaml --baseline "$B"
+          envFrom:
+            - configMapRef:
+                name: rahbar-config
+          # F5, measured during the live baseline run: CPU mean 0.5m, peak 48m;
+          # memory peak 31.5 MiB (it only waits on HTTP calls to the API).
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+          volumeMounts:
+            - name: eval-results
+              mountPath: /eval-results
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: eval-results
+          persistentVolumeClaim:
+            claimName: eval-results-pvc
+        - name: tmp
+          emptyDir: {}

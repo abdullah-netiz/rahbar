@@ -53,6 +53,11 @@ def build_evidence_block(passages: list[Passage]) -> str:
     return "\n\n".join(blocks)
 
 
+def build_user_message(question: str, passages: list[Passage]) -> str:
+    """The exact user message sent to the model. The trace stores this string (Part D2)."""
+    return f"Retrieved Passages:\n{build_evidence_block(passages)}\n\nQuestion: {question}"
+
+
 def safe_fallback_answer(reason: str) -> Answer:
     FALLBACKS.inc()
     return Answer(
@@ -74,8 +79,7 @@ class OllamaProvider:
         self.settings = settings  # ollama_url, llm_model, temperature, llm_timeout
 
     def generate(self, question: str, passages: list[Passage]) -> Answer:
-        evidence_text = build_evidence_block(passages)
-        user_message = f"Retrieved Passages:\n{evidence_text}\n\nQuestion: {question}"
+        user_message = build_user_message(question, passages)
 
         payload: dict[str, Any] = {
             "model": self.settings.llm_model,

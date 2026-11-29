@@ -1,0 +1,40 @@
+{"id": "lq01", "query": "What minimum CGPA do I need to stay off academic warning?", "in_domain": true}
+{"id": "lq02", "query": "How many absences are allowed before getting an FA grade in a course?", "in_domain": true}
+{"id": "lq03", "query": "What is the maximum number of credit hours I can register for in fall semester?", "in_domain": true}
+{"id": "lq04", "query": "How many years can I take at most to finish my BS degree?", "in_domain": true}
+{"id": "lq05", "query": "What CGPA is required to be placed on the Dean's Honour List?", "in_domain": true}
+{"id": "lq06", "query": "How can I apply for paper rechecking and what is the time limit?", "in_domain": true}
+{"id": "lq07", "query": "What happens if I drop or withdraw from a subject in the 8th week?", "in_domain": true}
+{"id": "lq08", "query": "Can we use ChatGPT or Claude for submitting our programming assignments?", "in_domain": true}
+{"id": "lq09", "query": "If I repeat a course to improve my grade, does the new grade replace the old grade?", "in_domain": true}
+{"id": "lq10", "query": "Am I allowed to register for an advanced subject if I failed the prerequisite?", "in_domain": true}
+{"id": "lq11", "query": "What exact attendance percentage does clause 1.21 require for midterm and final exams?", "in_domain": true}
+{"id": "lq12", "query": "What is the tuition fee per credit hour for BS computer science students?", "in_domain": true}
+{"id": "lq13", "query": "What are the eligibility criteria and GPA needed for admission into the MS program?", "in_domain": true}
+{"id": "lq14", "query": "Does getting an FA grade count as zero grade points in semester GPA calculation?", "in_domain": true}
+{"id": "lq15", "query": "What is the CGPA cutoff for graduating with a gold or silver medal?", "in_domain": true}
+{"id": "lq16", "query": "If a student is on academic probation and repeats 2 courses, what semester GPA removes the warning?", "in_domain": true}
+{"id": "lq17", "query": "Do I get any fee refund if I officially withdraw from the semester in week 3?", "in_domain": true}
+{"id": "lq18", "query": "Can a student with an active academic warning qualify for a semester honors certificate?", "in_domain": true}
+{"id": "lq19", "query": "Are students permitted to install network scanning tools on lab desktop computers?", "in_domain": true}
+{"id": "lq20", "query": "How many library books can an undergraduate student borrow and what is the late fine?", "in_domain": true}
+{"id": "lq21", "query": "What grade is given on the transcript if a student leaves an exam without permission?", "in_domain": true}
+{"id": "lq22", "query": "Can a student take a semester freeze during their first semester of admission?", "in_domain": true}
+{"id": "lq23", "query": "What are the rules regarding repeating a course in which a student already got a B grade?", "in_domain": true}
+{"id": "lq24", "query": "How is semester GPA calculated when a student has an incomplete I grade?", "in_domain": true}
+{"id": "lq25", "query": "What disciplinary action is taken if a student is caught submitting someone else's code?", "in_domain": true}
+{"id": "lq26", "query": "What is the minimum passing grade in an undergraduate theory course?", "in_domain": true}
+{"id": "lq27", "query": "Are students allowed to borrow reference books overnight from the university library?", "in_domain": true}
+{"id": "lq28", "query": "What is the procedure for an official transcript request before convocation?", "in_domain": true}
+{"id": "lq29", "query": "How do female students apply for on-campus hostel rooms and what is the security deposit?", "in_domain": false}
+{"id": "lq30", "query": "What are the curfew hours and guest entry rules for the boys hostel building?", "in_domain": false}
+{"id": "lq31", "query": "What is the weekend schedule and stop list for the campus student shuttle bus to Rawalpindi?", "in_domain": false}
+{"id": "lq32", "query": "What are the operating hours and monthly pass prices for the university gym and swimming pool?", "in_domain": false}
+{"id": "lq33", "query": "What meal packages are offered at the student cafeteria and how much does a monthly lunch card cost?", "in_domain": false}
+{"id": "lq34", "query": "Where do students purchase parking permits for motorbikes and cars on campus?", "in_domain": false}
+{"id": "lq35", "query": "What is the monthly admission fee and child age limit for the campus day-care center?", "in_domain": false}
+{"id": "lq36", "query": "What monthly living allowance and flight assistance does the university give for study abroad semesters?", "in_domain": false}
+{"id": "lq37", "query": "What are the nomination guidelines and voting rules for university student council elections?", "in_domain": false}
+{"id": "lq38", "query": "Does student health insurance provide coverage for dental consultations and spectacles?", "in_domain": false}
+{"id": "lq39", "query": "Can registered alumni access the university sports complex and football ground on Sundays?", "in_domain": false}
+{"id": "lq40", "query": "What discounts are available at the campus bookstore for academic stationery and notebooks?", "in_domain": false}

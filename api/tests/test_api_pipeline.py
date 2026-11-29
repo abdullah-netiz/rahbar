@@ -7,7 +7,6 @@ Runs fully offline with stub/mock providers (no external network or model calls)
 
 from __future__ import annotations
 
-
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError

@@ -16,7 +16,7 @@ from pydantic import ValidationError
 from ...config import Settings
 from ...routes.metrics import GENERATION_LATENCY, TOKENS_IN, TOKENS_OUT
 from ...schemas import Answer, Passage
-from .ollama import SYSTEM_PROMPT, build_evidence_block, safe_fallback_answer
+from .ollama import SYSTEM_PROMPT, build_user_message, safe_fallback_answer
 
 log = logging.getLogger("rahbar.llm.hosted")
 
@@ -28,8 +28,7 @@ class HostedProvider:
         self.settings = settings  # hosted_base_url, llm_model, llm_api_key, temperature, llm_timeout
 
     def generate(self, question: str, passages: list[Passage]) -> Answer:
-        evidence_text = build_evidence_block(passages)
-        user_message = f"Retrieved Passages:\n{evidence_text}\n\nQuestion: {question}"
+        user_message = build_user_message(question, passages)
 
         headers = {"Content-Type": "application/json"}
         if self.settings.llm_api_key:
